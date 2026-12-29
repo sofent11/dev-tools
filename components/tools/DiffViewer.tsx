@@ -1,206 +1,13 @@
 import { translateUi as tr, useLocaleRender } from '../../src/i18n/render';
 import { useDraftState } from './shared/useDraftState';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { runWorkerTask } from './shared/workerTask';
+import type { TextDiff } from './text/textDiff';
 import { Card, CardContent } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Split, AlignLeft, RefreshCw } from 'lucide-react';
 import { ScratchpadPicker, isScratchpadTextLike } from './shared/ScratchpadControls';
 import { ContentToolbar } from './shared/ContentWorkflow';
-
-interface DiffChange {
-  type: 'added' | 'removed' | 'unchanged';
-  value: string;
-  lineNum1?: number;
-  lineNum2?: number;
-}
-
-interface WordToken {
-  type: 'added' | 'removed' | 'unchanged';
-  value: string;
-}
-
-interface AlignedDiffRow {
-  type: 'unchanged' | 'modified' | 'added' | 'removed';
-  left?: {
-    lineNum: number;
-    value: string;
-    tokens?: WordToken[];
-  };
-  right?: {
-    lineNum: number;
-    value: string;
-    tokens?: WordToken[];
-  };
-}
-
-// 1. Line-level LCS Diff Engine
-function computeDiff(oldLines: string[], newLines: string[]): DiffChange[] {
-  const n = oldLines.length;
-  const m = newLines.length;
-  const dp: number[][] = Array(n + 1).fill(null).map(() => Array(m + 1).fill(0));
-
-  for (let i = 1; i <= n; i++) {
-    for (let j = 1; j <= m; j++) {
-      if (oldLines[i - 1] === newLines[j - 1]) {
-        dp[i][j] = dp[i - 1][j - 1] + 1;
-      } else {
-        dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
-      }
-    }
-  }
-
-  const diff: DiffChange[] = [];
-  let i = n, j = m;
-
-  while (i > 0 || j > 0) {
-    if (i > 0 && j > 0 && oldLines[i - 1] === newLines[j - 1]) {
-      diff.push({
-        type: 'unchanged',
-        value: oldLines[i - 1],
-        lineNum1: i,
-        lineNum2: j,
-      });
-      i--;
-      j--;
-    } else if (j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j])) {
-      diff.push({
-        type: 'added',
-        value: newLines[j - 1],
-        lineNum2: j,
-      });
-      j--;
-    } else if (i > 0 && (j === 0 || dp[i - 1][j] >= dp[i][j - 1])) {
-      diff.push({
-        type: 'removed',
-        value: oldLines[i - 1],
-        lineNum1: i,
-      });
-      i--;
-    }
-  }
-
-  return diff.reverse();
-}
-
-// 2. Word/Token-level LCS Diff Engine for Modified Line Paired Highlighting
-function computeWordDiff(oldLine: string, newLine: string): { oldTokens: WordToken[]; newTokens: WordToken[] } {
-  // Tokenize using a regex that matches English words, whitespace blocks, or any other individual characters (Chinese, symbols)
-  const oldTokens = oldLine.split(/([a-zA-Z0-9]+|\s+|.)/).filter(Boolean);
-  const newTokens = newLine.split(/([a-zA-Z0-9]+|\s+|.)/).filter(Boolean);
-
-  const n = oldTokens.length;
-  const m = newTokens.length;
-  if (n * m > 100000) return { oldTokens: [{ type: 'removed', value: oldLine }], newTokens: [{ type: 'added', value: newLine }] };
-  const dp: number[][] = Array(n + 1).fill(null).map(() => Array(m + 1).fill(0));
-
-  for (let i = 1; i <= n; i++) {
-    for (let j = 1; j <= m; j++) {
-      if (oldTokens[i - 1] === newTokens[j - 1]) {
-        dp[i][j] = dp[i - 1][j - 1] + 1;
-      } else {
-        dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
-      }
-    }
-  }
-
-  const oldResult: WordToken[] = [];
-  const newResult: WordToken[] = [];
-  let i = n, j = m;
-
-  while (i > 0 || j > 0) {
-    if (i > 0 && j > 0 && oldTokens[i - 1] === newTokens[j - 1]) {
-      oldResult.push({ type: 'unchanged', value: oldTokens[i - 1] });
-      newResult.push({ type: 'unchanged', value: newTokens[j - 1] });
-      i--;
-      j--;
-    } else if (j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j])) {
-      newResult.push({ type: 'added', value: newTokens[j - 1] });
-      j--;
-    } else {
-      oldResult.push({ type: 'removed', value: oldTokens[i - 1] });
-      i--;
-    }
-  }
-
-  return {
-    oldTokens: oldResult.reverse(),
-    newTokens: newResult.reverse(),
-  };
-}
-
-// 3. Diff Aligner to create scroll-synchronized rows
-function alignDiff(diffChanges: DiffChange[]): AlignedDiffRow[] {
-  const rows: AlignedDiffRow[] = [];
-  let leftBlock: DiffChange[] = [];
-  let rightBlock: DiffChange[] = [];
-
-  const flushBlocks = () => {
-    const maxLen = Math.max(leftBlock.length, rightBlock.length);
-    for (let k = 0; k < maxLen; k++) {
-      const leftItem = leftBlock[k];
-      const rightItem = rightBlock[k];
-
-      if (leftItem && rightItem) {
-        // Compute word diff forpaired modifications
-        const { oldTokens, newTokens } = computeWordDiff(leftItem.value, rightItem.value);
-        rows.push({
-          type: 'modified',
-          left: {
-            lineNum: leftItem.lineNum1!,
-            value: leftItem.value,
-            tokens: oldTokens,
-          },
-          right: {
-            lineNum: rightItem.lineNum2!,
-            value: rightItem.value,
-            tokens: newTokens,
-          },
-        });
-      } else if (leftItem) {
-        rows.push({
-          type: 'removed',
-          left: {
-            lineNum: leftItem.lineNum1!,
-            value: leftItem.value,
-          },
-        });
-      } else if (rightItem) {
-        rows.push({
-          type: 'added',
-          right: {
-            lineNum: rightItem.lineNum2!,
-            value: rightItem.value,
-          },
-        });
-      }
-    }
-    leftBlock = [];
-    rightBlock = [];
-  };
-
-  for (const change of diffChanges) {
-    if (change.type === 'unchanged') {
-      flushBlocks();
-      rows.push({
-        type: 'unchanged',
-        left: {
-          lineNum: change.lineNum1!,
-          value: change.value,
-        },
-        right: {
-          lineNum: change.lineNum2!,
-          value: change.value,
-        },
-      });
-    } else if (change.type === 'removed') {
-      leftBlock.push(change);
-    } else if (change.type === 'added') {
-      rightBlock.push(change);
-    }
-  }
-  flushBlocks();
-  return rows;
-}
 
 const JS_EXAMPLE_OLD = `const calculateTotal = (price, tax) => {
   console.log("Calculating total...");
@@ -236,7 +43,6 @@ export const DiffViewer: React.FC = () => {
   const [layoutMode, setLayoutMode] = useState<'side-by-side' | 'unified'>('unified');
   
   const [onlyChanges, setOnlyChanges] = useState(true);
-  // Slice Render Limits for 60 FPS Scrolling Optimization
   const [renderLimit, setRenderLimit] = useState(150);
 
   const loadExample = (type: 'js' | 'json') => {
@@ -256,26 +62,60 @@ export const DiffViewer: React.FC = () => {
     setRenderLimit(150);
   };
 
-  // Compute aligned diff rows
-  const lines1 = useMemo(() => oldText ? oldText.split(/\r\n|\r|\n/) : [], [oldText]);
-  const lines2 = useMemo(() => newText ? newText.split(/\r\n|\r|\n/) : [], [newText]);
-  const inputTooLarge = oldText.length + newText.length > 1_000_000 || (lines1.length + 1) * (lines2.length + 1) > 2_000_000;
-  const diffChanges = useMemo(() => inputTooLarge ? [] : computeDiff(lines1, lines2), [inputTooLarge, lines1, lines2]);
-  const alignedRows = useMemo(() => alignDiff(diffChanges), [diffChanges]);
-  const displayRows = onlyChanges ? alignedRows.filter(row => row.type !== 'unchanged') : alignedRows;
+  const [attempt, setAttempt] = useState(0);
+  const request = useMemo(() => ({ oldText, newText, attempt }), [oldText, newText, attempt]);
+  const active = useRef<AbortController | null>(null);
+  const [finished, setFinished] = useState<{
+    request: typeof request;
+    result?: TextDiff;
+    error?: string;
+    cancelled?: boolean;
+  } | null>(null);
+  const empty = !oldText && !newText;
+  const current = finished?.request === request ? finished : null;
+  const pending = !empty && !current;
+  useEffect(() => {
+    if (empty) return;
+    const controller = new AbortController();
+    active.current = controller;
+    const timer = window.setTimeout(async () => {
+      if (controller.signal.aborted) return;
+      try {
+        const worker = new Worker(new URL('./text/textDiff.worker.ts', import.meta.url), { type: 'module' });
+        const result = await runWorkerTask<TextDiff>(worker, request, { signal: controller.signal, timeoutMs: 4000 });
+        if (!controller.signal.aborted) setFinished({ request, result });
+      } catch (error) {
+        if (!controller.signal.aborted) setFinished({ request, error: (error as Error).message });
+      }
+    }, 100);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [empty, request]);
+  const cancel = () => {
+    active.current?.abort();
+    setFinished({ request, cancelled: true });
+  };
+  const result = current?.result;
+  const displayRows = useMemo(() => {
+    const rows = result?.rows ?? [];
+    return onlyChanges ? rows.filter(row => row.type !== 'unchanged') : rows;
+  }, [result, onlyChanges]);
   const totalRows = displayRows.length;
   const visibleRows = displayRows.slice(0, renderLimit);
-
-  // Stats
-  const additions = diffChanges.filter(c => c.type === 'added').length;
-  const deletions = diffChanges.filter(c => c.type === 'removed').length;
+  const additions = result?.additions ?? (empty ? 0 : '—');
+  const deletions = result?.deletions ?? (empty ? 0 : '—');
 
   return (
     <Card className="h-full flex flex-col min-h-0 bg-slate-900 border-slate-800 text-slate-100">
       <CardContent className="flex-1 flex flex-col gap-4 overflow-auto min-h-0 p-6">
         
-        <ContentToolbar onSample={() => loadExample('js')} onClear={clearInputs} status="实时逐行比较"><Button size="sm" variant="secondary" onClick={() => { setOldText(newText); setNewText(oldText); setRenderLimit(150); }}>{tr("交换左右")}</Button><Button size="sm" variant="ghost" onClick={() => loadExample('json')}>{tr("JSON 示例")}</Button></ContentToolbar>
-        {inputTooLarge && <p role="alert" className="status-error rounded-lg p-3 text-sm">{tr("内容超出比较预算。请缩小到 1 MB 内，并减少同时比较的行数。")}</p>}
+        <ContentToolbar onSample={() => loadExample('js')} onClear={clearInputs} status={pending ? tr('正在比较…') : tr('实时逐行比较')}>
+          {pending && <Button size="sm" variant="ghost" onClick={cancel}>{tr("取消比较")}</Button>}
+          {(current?.cancelled || current?.error) && <Button size="sm" variant="ghost" onClick={() => setAttempt(n => n + 1)}>{tr("重新比较")}</Button>}
+          <Button size="sm" variant="secondary" onClick={() => { setOldText(newText); setNewText(oldText); setRenderLimit(150); }}>{tr("交换左右")}</Button><Button size="sm" variant="ghost" onClick={() => loadExample('json')}>{tr("JSON 示例")}</Button></ContentToolbar>
+        {current?.error && <p role="alert" className="status-error rounded-lg p-3 text-sm">{tr(current.error)}</p>}
+        {current?.cancelled && <p role="status" className="text-xs text-slate-400">{tr("已取消比较，输入保留。")}</p>}
+        {result?.coarse && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{tr("精细比较超出预算。已保留相同的开头和结尾，中间部分按整段替换显示和计数。")}</p>}
+        {result?.limitedHighlights && <p role="status" className="text-xs text-slate-400">{tr("部分行仅显示整行变化，已省略行内高亮。")}</p>}
         {/* Input Textareas Pane */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-none">
           <div className="flex flex-col min-h-0">
@@ -292,7 +132,7 @@ export const DiffViewer: React.FC = () => {
                     }
                   }}
                 />
-                <span className="text-slate-500 font-mono">{lines1.length}{tr("行 |")}{oldText.length}{tr("字符")}</span>
+                <span className="text-slate-500 font-mono">{result?.leftCount ?? (oldText ? '—' : 0)}{tr("行 |")}{oldText.length}{tr("字符")}</span>
               </div>
             </div>
             <textarea
@@ -320,7 +160,7 @@ export const DiffViewer: React.FC = () => {
                     }
                   }}
                 />
-                <span className="text-slate-500 font-mono">{lines2.length}{tr("行 |")}{newText.length}{tr("字符")}</span>
+                <span className="text-slate-500 font-mono">{result?.rightCount ?? (newText ? '—' : 0)}{tr("行 |")}{newText.length}{tr("字符")}</span>
               </div>
             </div>
             <textarea
@@ -529,7 +369,7 @@ export const DiffViewer: React.FC = () => {
             </div>
           )}
 
-          {totalRows === 0 && (
+          {(empty || (result && totalRows === 0)) && (
             <div className="flex flex-col items-center justify-center py-20 text-slate-500">
               <RefreshCw className="w-10 h-10 mb-3 animate-pulse" />
               <p>{!oldText && !newText ? tr('粘贴两份文本或载入示例，逐行检查改动。') : tr('两份文本内容相同。取消“仅显示改动”可查看完整文本。')}</p>
