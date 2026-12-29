@@ -1,3 +1,4 @@
+import { OpenJsonIn } from './shared/JsonTransfer';
 import { useDraftState } from './shared/useDraftState';
 import { translateUi as tr, useLocaleRender } from '../../src/i18n/render';
 import React, { useCallback, useState, useEffect, useRef } from 'react';
@@ -136,7 +137,7 @@ export const HttpBuilderTool: React.FC = () => {
         body: '', bodyMode: 'raw' as RequestBodyMode,
     });
     const { method, url, headers, body, bodyMode } = request;
-    const [response, setResponse] = useState('');
+    const [{ display: response, body: responseBody }, setResponse] = useState<{ display: string; body?: string }>({ display: '' });
     const { copied: responseCopied, copy: copyResponse } = useCopyToClipboard(response);
     const [loading, setLoading] = useState(false);
     const requestRef = useRef<AbortController | null>(null);
@@ -151,7 +152,7 @@ export const HttpBuilderTool: React.FC = () => {
         requestRef.current?.abort();
         requestRef.current = null;
         setLoading(false);
-        setResponse('');
+        setResponse({ display: '' });
         setShowCorsAlert(false);
     };
 
@@ -375,7 +376,7 @@ export const HttpBuilderTool: React.FC = () => {
         const controller = new AbortController(); requestRef.current = controller;
         const timeout = setTimeout(() => controller.abort(new DOMException('请求超过 30 秒', 'TimeoutError')), 30000);
         setLoading(true);
-        setResponse('Sending...');
+        setResponse({ display: 'Sending...' });
         setShowCorsAlert(false);
         try {
             const h = JSON.parse(headers || '{}');
@@ -406,11 +407,11 @@ export const HttpBuilderTool: React.FC = () => {
 
             const res = await fetchWithLocalMock(targetUrl, options);
             const text = await res.text();
-            if (requestRef.current === controller) setResponse(`Status: ${res.status} ${res.statusText}\n\n${text}`);
+            if (requestRef.current === controller) setResponse({ body: text, display: `Status: ${res.status} ${res.statusText}\n\n${text}` });
         } catch (e) {
             if (requestRef.current !== controller) return;
             const errMsg = controller.signal.aborted ? controller.signal.reason?.message || '请求已取消' : (e as Error).message;
-            setResponse(`Error: ${errMsg}\n\nNote: This tool runs fully locally in your browser.`);
+            setResponse({ display: `Error: ${errMsg}\n\nNote: This tool runs fully locally in your browser.` });
 
             // Auto trigger CORS alert bubble if TypeError occurs without proxy
             if (!proxyEnabled && !controller.signal.aborted && errMsg.toLowerCase().includes('failed to fetch')) {
@@ -592,7 +593,10 @@ export const HttpBuilderTool: React.FC = () => {
                             </div>
                         </div>
 
-                        <div className="flex justify-end gap-2 bg-slate-50 px-3 py-2 text-xs"><Button size="sm" variant="ghost" disabled={loading || !response} onClick={() => copyResponse(response)} icon={responseCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}>{tr("复制响应")}</Button></div>
+                        {resTab === 'response' && <div className="flex flex-wrap items-center justify-end gap-2 bg-slate-50 px-3 py-2 text-xs">
+                            {responseBody && <OpenJsonIn text={responseBody} source="http" />}
+                            <Button size="sm" variant="ghost" disabled={loading || !response} onClick={() => copyResponse(response)} icon={responseCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}>{tr("复制响应")}</Button>
+                        </div>}
                         {resTab === 'response' ? (
                             <textarea
                                 readOnly

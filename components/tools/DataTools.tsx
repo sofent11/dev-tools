@@ -1,3 +1,4 @@
+import { ReceiveJson } from './shared/JsonTransfer';
 import { parseExactJson, stringifyExactJson } from './data/jsonText';
 import { translateUi as tr, useLocaleRender } from '../../src/i18n/render';
 import { assertJsonBudget } from './text/contentCore';
@@ -160,6 +161,7 @@ export const JsonDiffTool: React.FC = () => {
   }), [merge]);
 
   return <Card className="flex h-full min-h-0 flex-col"><CardContent className="min-h-0 flex-1 space-y-4 overflow-auto">
+    <ReceiveJson value={{ left, right }} onAccept={({ text, side }) => { (side === 'right' ? setRight : setLeft)(text); setBeforeMerge(null); }} />
     <ContentToolbar onSample={() => { setLeft(sampleLeft); setRight(sampleRight); setBeforeMerge(null); }} onClear={() => { setLeft(''); setRight(''); setBeforeMerge(null); }} status="实时结构比较">
       <Button size="sm" variant="secondary" onClick={() => { setLeft(right); setRight(left); setBeforeMerge(null); }} disabled={!left && !right}>{tr("交换左右")}</Button>
       <Button size="sm" variant="ghost" disabled={!beforeMerge} onClick={() => { if (beforeMerge) { setLeft(beforeMerge.left); setRight(beforeMerge.right); setBeforeMerge(null); } }}>{tr("撤销上次合并")}</Button>

@@ -1,3 +1,4 @@
+import { OpenJsonIn, ReceiveJson } from './shared/JsonTransfer';
 import { translateUi as tr, useLocaleRender } from '../../src/i18n/render';
 import { formatJson } from './data/jsonLayout';
 import { useDraftState } from './shared/useDraftState';
@@ -33,6 +34,7 @@ export const JsonTool: React.FC = () => {
     await stash({ name: `json_${Date.now()}.json`, content: output, type: 'json', mimeType: 'application/json', sourceTool: 'JSON 格式化' }, 'JSON 已送入暂存箱');
   };
   return <Card className="flex h-full min-h-0 flex-col"><CardContent className="min-h-0 flex-1 flex flex-col gap-4 overflow-auto">
+    <ReceiveJson value={input} onAccept={({ text, sensitive }) => updateInput(text, sensitive)} />
     <ContentToolbar onSample={() => updateInput('{"project":"Atelier","tools":["JSON","Markdown"],"active":true}', false)} onClear={clear} status={sensitive ? tr("敏感内容和处理结果仅限当前标签页，刷新后清除。") : undefined}>
       <Button onClick={() => process(false)} disabled={!input.trim()}>{tr("格式化")}</Button>
       <Button variant="secondary" onClick={() => process(true)} disabled={!input.trim()}>{tr("压缩")}</Button>
@@ -40,7 +42,10 @@ export const JsonTool: React.FC = () => {
     </ContentToolbar>
     <div className="grid gap-4 lg:grid-cols-2">
       <ContentEditor label={tr("原始 JSON")} value={input} onChange={updateInput} error={error} placeholder={tr("粘贴 JSON；原始内容会保留在这里。")} />
-      <ContentEditor label={`${operation}结果`} value={output} output placeholder={tr("处理后的 JSON 显示在这里。")} onUseResult={() => updateInput(output)} actions={<Button size="xs" variant="secondary" onClick={stashJson} disabled={!output}>{tr("暂存")}</Button>} />
+      <ContentEditor label={`${operation}结果`} value={output} output placeholder={tr("处理后的 JSON 显示在这里。")} onUseResult={() => updateInput(output)} actions={<>
+        <OpenJsonIn text={output} source="json" sensitive={sensitive} />
+        <Button size="xs" variant="secondary" onClick={stashJson} disabled={!output}>{tr("暂存")}</Button>
+      </>} />
     </div>
     <details><summary className="cursor-pointer text-xs text-slate-500">{tr("从暂存箱载入")}</summary><ScratchpadActionBar className="mt-2"><ScratchpadPicker label={tr("载入 JSON / 文本")} placeholder={tr("从暂存箱载入 JSON...")} filter={isScratchpadTextLike} onLoad={load} /></ScratchpadActionBar></details>
   </CardContent></Card>;

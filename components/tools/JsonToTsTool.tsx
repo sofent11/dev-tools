@@ -1,3 +1,4 @@
+import { ReceiveJson } from './shared/JsonTransfer';
 import { translateUi as tr, useLocaleRender } from '../../src/i18n/render';
 import { parseNativeJson } from './data/jsonText';
 import { generateJsonCode } from './data/jsonCode';
@@ -37,6 +38,7 @@ export const JsonToTsTool: React.FC = () => {
 
   const updateInput = (value: string) => { setInput(value); setError(null); setOutput(''); };
   return <Card className="flex h-full min-h-0 flex-col"><CardContent className="min-h-0 flex-1 space-y-4 overflow-auto">
+    <ReceiveJson value={input} onAccept={({ text }) => updateInput(text)} />
     <ContentToolbar onSample={() => updateInput('{"id":1,"name":"Atelier","active":true,"tags":["design","tools"],"profile":{"locale":"zh-CN"}}')} onClear={() => updateInput('')}>
       <label className="flex items-center gap-2 text-sm">{tr("目标语言")}<select aria-label={tr("目标语言")} value={language} onChange={event => { setLanguage(event.target.value); setOutput(''); }} className="rounded-lg border p-2">
         <option value="typescript">TypeScript</option><option value="go">Go Struct</option><option value="java">Java Class</option><option value="python">Python Pydantic</option><option value="rust">Rust Struct</option><option value="sql">SQL DDL · MySQL</option>

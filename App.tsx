@@ -12,7 +12,7 @@ import { Category, ToolDef } from './types';
 import { TOOLS } from './components/tools/registry';
 import { useI18n } from './src/i18n';
 import toolCatalog from './src/tool-catalog.json';
-import { getToolPath, readToolPage, resolvePage, ToolNavigationContext } from './components/tools/shared/toolNavigation';
+import { getToolPath, readToolPage, resolvePage, ToolNavigationContext, type ActivePage, type JsonTransfer } from './components/tools/shared/toolNavigation';
 
 interface ToastMessage {
   id: string;
@@ -35,7 +35,8 @@ const translateTextForSearch = (
 
 export default function App() {
   const { locale, toggleLocale, t } = useI18n();
-  const [page, setPage] = useState(readToolPage);
+  const [current, setCurrent] = useState<ActivePage>(() => ({ page: readToolPage() }));
+  const { page } = current;
   const activeToolId = page.studioId;
   const [search, setSearch] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => window.innerWidth >= 768);
@@ -196,7 +197,7 @@ export default function App() {
   const ActiveToolComponent = activeTool.component;
 
   useEffect(() => {
-    const sync = () => setPage(readToolPage());
+    const sync = () => setCurrent({ page: readToolPage() });
     window.addEventListener('popstate', sync);
     window.addEventListener('hashchange', sync);
     return () => {
@@ -209,7 +210,7 @@ export default function App() {
     document.title = `${t(activeTool.name)} - ${t('程序员百宝箱')}`;
   }, [activeTool.name, t]);
 
-  const activateTool = (toolId: string, subToolId?: string) => {
+  const activateTool = (toolId: string, subToolId?: string, incoming?: JsonTransfer) => {
     const next = resolvePage(toolId, subToolId);
     const url = new URL(window.location.href);
     url.pathname = getToolPath(next.studioId);
@@ -217,7 +218,9 @@ export default function App() {
     if (activeToolId !== next.studioId) url.search = '';
     url.searchParams.delete('tab');
     if (url.href !== window.location.href) window.history.pushState(null, '', url);
-    setPage(next);
+    // Only the destination component sees this in-memory snapshot. Back, forward
+    // and ordinary navigation rebuild the route without the unconsumed data.
+    setCurrent({ page: next, incoming });
     if (window.innerWidth < 768) setIsSidebarOpen(false);
   };
 
@@ -435,7 +438,7 @@ export default function App() {
             <Suspense fallback={
               <div className="workspace-loading">{t('正在加载')} {t(activeTool.name)}...</div>
             }>
-              <ToolNavigationContext.Provider value={{ page, navigate: activateTool }}>
+              <ToolNavigationContext.Provider value={{ ...current, navigate: activateTool, dismiss: () => setCurrent({ page }) }}>
                 <ToolErrorBoundary key={activeToolId}><ActiveToolComponent /></ToolErrorBoundary>
               </ToolNavigationContext.Provider>
             </Suspense>

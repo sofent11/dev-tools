@@ -57,9 +57,22 @@ export function readToolPage(): ToolPage {
   return page;
 }
 
-interface ToolNavigation {
+export interface JsonTransfer {
+  text: string;
+  source: 'http' | 'json';
+  version: number;
+  sensitive: boolean;
+  side?: 'left' | 'right';
+}
+
+export interface ActivePage {
   page: ToolPage;
-  navigate: (studioId: string, tabId?: string) => void;
+  incoming?: JsonTransfer;
+}
+
+interface ToolNavigation extends ActivePage {
+  navigate: (studioId: string, tabId?: string, incoming?: JsonTransfer) => void;
+  dismiss: () => void;
 }
 
 export const ToolNavigationContext = createContext<ToolNavigation | null>(null);

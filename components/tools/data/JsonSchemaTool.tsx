@@ -1,3 +1,4 @@
+import { ReceiveJson } from '../shared/JsonTransfer';
 import { translateUi as tr, useLocaleRender } from '../../../src/i18n/render';
 import { useDraftState } from '../shared/useDraftState';
 import React, { useState, useEffect, useRef } from 'react';
@@ -92,6 +93,7 @@ export const JsonSchemaTool: React.FC = () => {
   const handleGenerateSchema = () => { void runSchema('generate'); };
   const handleValidate = () => { void runSchema('validate'); };
   return <Card className="flex h-full min-h-0 flex-col"><CardContent className="min-h-0 flex-1 space-y-4 overflow-auto">
+    <ReceiveJson value={jsonText} onAccept={({ text }) => { setJsonText(text); resetStatus(); }} />
     <ContentToolbar onSample={() => { setJsonText(defaultJsonSample); setSchemaText(defaultSchemaSample); resetStatus(); }} onClear={() => { setJsonText(''); setSchemaText(''); resetStatus(); }}><Button onClick={handleGenerateSchema} disabled={schemaBusy || !jsonText.trim()} icon={<Wand2 className="h-4 w-4" />}>{tr("从样例生成 Schema")}</Button><Button variant="secondary" onClick={handleValidate} disabled={schemaBusy || !jsonText.trim() || !schemaText.trim()} icon={<Check className="h-4 w-4" />}>{tr("校验数据")}</Button>{schemaBusy && <Button variant="ghost" onClick={resetStatus}>{tr("取消任务")}</Button>}</ContentToolbar>
     <div className="grid gap-4 lg:grid-cols-2"><ContentEditor label={tr("JSON 数据")} value={jsonText} onChange={value => { setJsonText(value); resetStatus(); }} error={generationError} placeholder={tr("输入 JSON 样例生成 Schema，或配合已有 Schema 进行校验。")} /><ContentEditor label={tr("Schema 定义")} value={schemaText} onChange={value => { setSchemaText(value); resetStatus(); }} output placeholder={tr("从左侧样例生成，或粘贴已有 Schema。")} /></div>
     <section className="tool-panel p-4" aria-live="polite">{schemaBusy ? <p className="text-sm text-slate-500">{tr("正在处理 Schema，修改输入会取消当前任务…")}</p> : validationOutput.status === 'idle' ? <p className="text-sm text-slate-500">{tr("生成 Schema 后可以编辑规则，再运行校验。")}</p> : validationOutput.status === 'valid' ? <p className="text-sm font-medium text-emerald-700">{tr("支持的规则检查通过。")}</p> : <div role="alert"><p className="mb-2 text-sm font-semibold text-red-700">{validationOutput.errors.length}{tr("项校验问题")}</p><ul className="max-h-52 list-disc space-y-1 overflow-auto pl-5 font-mono text-xs text-red-700">{validationOutput.errors.map((error, index) => <li key={index}>{error}</li>)}</ul></div>}</section>

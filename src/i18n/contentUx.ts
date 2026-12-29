@@ -1,4 +1,13 @@
 export const CONTENT_UX_MESSAGES: Record<string, string> = {
+  '用其他工具打开': 'Open in another tool',
+  '超过 1 MB，无法直接传递。': 'Direct transfers are limited to 1 MB.',
+  '待接收的 JSON': 'Incoming JSON',
+  'HTTP 响应': 'HTTP response',
+  '仅当前标签页': 'This tab only',
+  '来自': 'From',
+  '替换当前输入': 'Replace current input',
+  '载入内容': 'Load content',
+  '取消传递': 'Cancel transfer',
   '复制请求代码': 'Copy request code',
   '内容超过单项草稿上限，切换工具后不会保留。': 'This draft exceeds the size limit. It will be lost when you switch tools.',
   '结果已暂存，仅当前标签页可用': 'Result stashed for this tab only',
