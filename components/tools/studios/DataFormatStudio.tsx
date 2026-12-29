@@ -5,11 +5,11 @@ import { TabbedToolbox, SubTool, lazyNamed } from '../shared/TabbedToolbox';
 
 const JsonTool = lazyNamed(() => import('../FormatConverters'), 'JsonTool');
 const JsonToTsTool = lazyNamed(() => import('../JsonToTsTool'), 'JsonToTsTool');
-const XmlTool = lazyNamed(() => import('../FormatTools'), 'XmlTool');
-const YamlTool = lazyNamed(() => import('../FormatTools'), 'YamlTool');
-const CsvTool = lazyNamed(() => import('../FormatTools'), 'CsvTool');
+const XmlTool = lazyNamed(() => import('../data/XmlTool'), 'XmlTool');
+const YamlTool = lazyNamed(() => import('../data/YamlTool'), 'YamlTool');
+const CsvTool = lazyNamed(() => import('../data/CsvTool'), 'CsvTool');
 const JsonDiffTool = lazyNamed(() => import('../DataTools'), 'JsonDiffTool');
-const JsonSchemaTool = lazyNamed(() => import('../DataTools'), 'JsonSchemaTool');
+const JsonSchemaTool = lazyNamed(() => import('../data/JsonSchemaTool'), 'JsonSchemaTool');
 
 const subTools: SubTool[] = [
   { id: 'json', name: 'JSON 格式化', description: '美化与压缩', icon: FileJson, component: JsonTool },

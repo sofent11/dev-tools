@@ -40,9 +40,10 @@ export default defineConfig(() => {
               if (id.includes('/pdf-lib')) {
                 return 'vendor-documents';
               }
-              if (id.includes('/sql-formatter') || id.includes('/fast-xml-parser') || id.includes('/papaparse') || id.includes('/js-yaml')) {
-                return 'vendor-data';
-              }
+              if (id.includes('/sql-formatter/')) return 'vendor-sql';
+              if (id.includes('/fast-xml-parser/')) return 'vendor-xml';
+              if (id.includes('/papaparse/')) return 'vendor-csv';
+              if (id.includes('/js-yaml/')) return 'vendor-yaml';
             },
           },
         },

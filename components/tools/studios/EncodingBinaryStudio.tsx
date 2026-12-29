@@ -7,7 +7,7 @@ const Base64Tool = lazyNamed(() => import('../FormatConverters'), 'Base64Tool');
 const FileBase64Tool = lazyNamed(() => import('../files'), 'FileBase64Tool');
 const UrlTool = lazyNamed(() => import('../FormatConverters'), 'UrlTool');
 const StringEscaper = lazyNamed(() => import('../StringEscaper'), 'StringEscaper');
-const BinaryHexViewerTool = lazyNamed(() => import('../DataTools'), 'BinaryHexViewerTool');
+const BinaryHexViewerTool = lazyNamed(() => import('../encoding/BinaryHexViewerTool'), 'BinaryHexViewerTool');
 
 const HexTextDecoder = lazyNamed(() => import('../encoding/HexTextDecoder'), 'HexTextDecoder');
 

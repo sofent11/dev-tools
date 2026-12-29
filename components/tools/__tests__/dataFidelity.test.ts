@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { csvToJson, jsonToCsv } from '../data/csv';
+import { jsonToYaml, yamlToJson } from '../data/yaml';
 import { formatJson } from '../data/jsonLayout';
 import { parseExactJson, parseNativeJson, stringifyExactJson } from '../data/jsonText';
 import { buildDiff, generateJsonPatch, previewValue, setValueAtPath } from '../data/jsonDiffCore';
@@ -42,6 +43,16 @@ describe('exact JSON text and numeric equality', () => {
     for (const num of ['9007199254740993', '0.10000000000000001', '1e400', '1e-400']) {
       expect(() => parseNativeJson(num)).toThrow('precision');
     }
+  });
+});
+
+describe('YAML numeric fidelity', () => {
+  it('keeps numeric scalars exact and quoted scalars distinct', () => {
+    const json = yamlToJson('id: 9007199254740993\nrate: .10000000000000001\nok: true\ncode: "001"\nvalues: [001, 0x10, !!int 9007199254740993]');
+    expect(formatJson(json)).toBe('{"id":9007199254740993,"rate":0.10000000000000001,"ok":true,"code":"001","values":[1,16,9007199254740993]}');
+    expect(() => jsonToYaml(json)).toThrow('precision');
+    expect(() => yamlToJson('value: .inf')).toThrow();
+    expect(JSON.parse(yamlToJson(jsonToYaml('{"value":5,"code":"001"}')))).toEqual({ value: 5, code: '001' });
   });
 });
 

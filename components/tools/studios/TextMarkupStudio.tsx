@@ -9,7 +9,7 @@ const SlugTool = lazyNamed(() => import('../StringTools'), 'SlugTool');
 const TextStatsTool = lazyNamed(() => import('../TextTools'), 'TextStatsTool');
 const RegexTool = lazyNamed(() => import('../TextTools'), 'RegexTool');
 const DiffViewer = lazyNamed(() => import('../DiffViewer'), 'DiffViewer');
-const MarkdownTool = lazyNamed(() => import('../FormatTools'), 'MarkdownTool');
+const MarkdownTool = lazyNamed(() => import('../text/MarkdownTool'), 'MarkdownTool');
 const HtmlToMarkdownTool = lazyNamed(() => import('../text'), 'HtmlToMarkdownTool');
 const HtmlFormatTool = lazyNamed(() => import('../text'), 'HtmlFormatTool');
 

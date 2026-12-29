@@ -3,8 +3,8 @@ import React from 'react';
 import { Database, Server } from 'lucide-react';
 import { TabbedToolbox, SubTool, lazyNamed } from '../shared/TabbedToolbox';
 
-const SqlFormatterTool = lazyNamed(() => import('../DataTools'), 'SqlFormatterTool');
-const SqliteSandboxTool = lazyNamed(() => import('../DataTools'), 'SqliteSandboxTool');
+const SqlFormatterTool = lazyNamed(() => import('../data/SqlFormatterTool'), 'SqlFormatterTool');
+const SqliteSandboxTool = lazyNamed(() => import('../data/SqliteSandboxTool'), 'SqliteSandboxTool');
 
 const subTools: SubTool[] = [
   { id: 'sql-format', name: 'SQL 格式化', description: '方言格式化 / 压缩', icon: Database, component: SqlFormatterTool },
