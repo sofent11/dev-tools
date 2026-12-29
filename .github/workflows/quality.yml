@@ -10,7 +10,8 @@ on:
 jobs:
   verify:
     name: Typecheck, lint, and build
-    runs-on: ubuntu-latest
+    # Playwright 1.60 has Chromium downloads for Ubuntu 24.04, but none for 26.04.
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout
