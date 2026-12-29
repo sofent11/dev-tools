@@ -19,15 +19,21 @@ export const createDependencyNode = (
 });
 
 export const normalizeNuGetVersionConstraint = (constraint?: string | null) => {
-  if (!constraint || constraint === '*') return null;
-  const clean = constraint
-    .replaceAll('[', ' ')
-    .replaceAll(']', ' ')
-    .replace(/[(),]/g, ' ')
-    .trim()
-    .split(/\s+/)[0];
-  return clean || null;
+  // An inclusive lower bound can identify metadata to inspect. An exclusive
+  // bound or an upper bound alone must never be used as the requested version.
+  return constraint?.trim().match(/^\[?\s*([0-9][\w.+-]*)\s*(?:[,\]]|$)/)?.[1] || null;
 };
+
+interface NuGetGroup {
+  targetFramework?: string;
+  dependencies?: { id: string; range?: string }[];
+}
+
+export const nugetRequirements = (groups: NuGetGroup[]) =>
+  groups.flatMap(group => (group.dependencies || []).map(({ id, range }) => ({
+    id, range: range || null,
+    rawRequirement: [group.targetFramework, id, range || '*'].filter(Boolean).join(' · '),
+  })));
 
 export interface ParsedPyPiRequirement {
   name: string | null;
@@ -54,13 +60,20 @@ export const shouldIncludePyPiRequirement = (
 
 export const flattenDependencyTree = (node: DependencyNode) => {
   const seen = new Map<string, DependencyNode>();
+  const requirements = new Map<string, Set<string>>();
   const visit = (current: DependencyNode) => {
     const key = `${current.provider}:${current.name.toLowerCase()}:${current.version}`;
     if (!seen.has(key)) seen.set(key, current);
+    if (current.rawRequirement) {
+      if (!requirements.has(key)) requirements.set(key, new Set());
+      requirements.get(key)!.add(current.rawRequirement);
+    }
     current.children.forEach(visit);
   };
   visit(node);
-  return Array.from(seen.values()).sort((a, b) => a.name.localeCompare(b.name));
+  return Array.from(seen, ([key, current]) => ({
+    ...current, rawRequirement: Array.from(requirements.get(key) || []).join('\n') || undefined,
+  })).sort((a, b) => a.name.localeCompare(b.name));
 };
 
 export const createDependencyBudget = (limits: DependencyLimits = DEFAULT_DEPENDENCY_LIMITS) => {

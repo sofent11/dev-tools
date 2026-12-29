@@ -23,6 +23,7 @@ import {
   createDependencyNode,
   flattenDependencyTree,
   normalizeNuGetVersionConstraint,
+  nugetRequirements,
   parsePyPiRequirement,
   shouldIncludePyPiRequirement,
 } from '../repository/dependencyCore';
@@ -134,6 +135,10 @@ describe('repository folder core', () => {
 describe('dependency and NuGet metadata core', () => {
   it('parses package requirements and constraints', () => {
     expect(normalizeNuGetVersionConstraint('[13.0.1, )')).toBe('13.0.1');
+    expect(normalizeNuGetVersionConstraint('(,1.0.0)')).toBeNull();
+    expect(normalizeNuGetVersionConstraint('(1.0.0,2.0.0]')).toBeNull();
+    expect(nugetRequirements([{ targetFramework: 'net8.0', dependencies: [{ id: 'Child', range: '[1.0]' }] }]))
+      .toEqual([{ id: 'Child', range: '[1.0]', rawRequirement: 'net8.0 · Child · [1.0]' }]);
     expect(parsePyPiRequirement('urllib3>=1.21.1; extra == "security"')).toEqual({ name: 'urllib3', extra: 'security' });
     expect(shouldIncludePyPiRequirement('urllib3; extra == "security"', ['security'], true)).toBe(true);
     expect(shouldIncludePyPiRequirement('urllib3; extra == "security"', [], true)).toBe(false);
@@ -147,6 +152,14 @@ describe('dependency and NuGet metadata core', () => {
     const budget = createDependencyBudget({ maxDepth: 1, maxNodes: 1 });
     expect(budget.canVisit(0)).toBe(true);
     expect(budget.canVisit(0)).toBe(false);
+  });
+
+  it('preserves every distinct upstream declaration without changing the tree', () => {
+    const first = createDependencyNode('pypi', 'child', '2', { rawRequirement: 'child==1' });
+    const second = createDependencyNode('pypi', 'child', '2', { rawRequirement: 'child>=2' });
+    const root = createDependencyNode('pypi', 'root', '1', { children: [first, second, first] });
+    expect(flattenDependencyTree(root)[0].rawRequirement).toBe('child==1\nchild>=2');
+    expect(first.rawRequirement).toBe('child==1');
   });
 
   it('parses nuspec metadata and formats fingerprints', () => {

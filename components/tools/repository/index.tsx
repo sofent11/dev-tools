@@ -37,6 +37,7 @@ import {
   DEFAULT_DEPENDENCY_LIMITS,
   flattenDependencyTree,
   normalizeNuGetVersionConstraint,
+  nugetRequirements,
   parsePyPiRequirement,
   shouldIncludePyPiRequirement,
 } from './dependencyCore';
@@ -889,21 +890,39 @@ export const RepositoryFolderDownloaderTool: React.FC = () => {
   );
 };
 
+const RegistryVersion: React.FC<{ node: DependencyNode }> = ({ node }) => {
+  const { t } = useI18n();
+  if (node.error || node.circular) return null;
+  return <span className="break-all text-slate-500">
+    {t('仓库最新')} <code className="text-primary-700 dark:text-primary-300">{node.latestVersion || node.version}</code>
+    {node.latestVersion && node.latestVersion !== node.version && <> · {t('读取的版本')} <code>{node.version}</code></>}
+  </span>;
+};
+
+const Requirement: React.FC<{ node: DependencyNode }> = ({ node }) => {
+  const { t } = useI18n();
+  if (!node.rawRequirement) return null;
+  return <span className="w-full break-all text-[11px] leading-5 text-slate-500">
+    {t('上游声明')} <code className="whitespace-pre-wrap">{node.rawRequirement}</code>
+    <span className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 text-amber-800">{t('未解析安装版本')}</span>
+  </span>;
+};
+
 const TreeNodeView: React.FC<{ node: DependencyNode; depth?: number }> = ({ node, depth = 0 }) => {
   const { t } = useI18n();
   const content = <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 py-2 text-xs">
     {node.error ? <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" /> : node.verified ? <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" /> : <Boxes className="h-4 w-4 shrink-0 text-slate-400" />}
     <span className="break-all font-semibold text-slate-900 dark:text-slate-100">{node.name}</span>
-    <span className="break-all font-mono text-primary-700 dark:text-primary-300">{node.version}</span>
+    <RegistryVersion node={node} />
     {node.children.length > 0 && <span className="text-slate-500">({node.children.length})</span>}
     {node.circular && <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-700">{t('循环引用')}</span>}
     {node.duplicate && <span className="rounded bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-500">{t('重复引用')}</span>}
     {node.error && <span className="break-all text-rose-600 dark:text-rose-300">{node.error === 'limit' ? t('达到遍历上限') : node.error}</span>}
+    <Requirement node={node} />
   </div>;
-  if (!node.children.length) return <div className="px-2 hover:bg-slate-50/50">{content}{node.rawRequirement && <p className="break-all pb-2 pl-6 font-mono text-[11px] text-slate-500">{node.rawRequirement}</p>}</div>;
+  if (!node.children.length) return <div className="px-2 hover:bg-slate-50/50">{content}</div>;
   return <details open={depth < 2} className="min-w-0">
     <summary className="flex cursor-pointer list-none gap-2 rounded px-2 hover:bg-slate-50/50"><ChevronRight className="mt-2.5 h-3.5 w-3.5 shrink-0 text-slate-400" />{content}</summary>
-    {node.rawRequirement && <p className="break-all pb-2 pl-8 font-mono text-[11px] text-slate-500">{node.rawRequirement}</p>}
     <div className="ml-4 border-l border-slate-200 pl-2 dark:border-slate-800">{node.children.map((child, index) => <TreeNodeView key={`${child.name}-${child.version}-${index}`} node={child} depth={depth + 1} />)}</div>
   </details>;
 };
@@ -928,7 +947,7 @@ const DependencyResult: React.FC<{
     const namespace = node.namespace || node.name.split('.')[0];
     if (hiddenNamespaces?.has(namespace) && node.children.length === 0) return null;
     const children = node.children.map(filter).filter((child): child is DependencyNode => child !== null);
-    const matches = `${node.name} ${node.version} ${node.rawRequirement || ''}`.toLowerCase().includes(query.trim().toLowerCase());
+    const matches = `${node.name} ${node.version} ${node.latestVersion || ''} ${node.rawRequirement || ''}`.toLowerCase().includes(query.trim().toLowerCase());
     if (query.trim() && !matches && !children.length) return null;
     return { ...node, children };
   };
@@ -937,7 +956,14 @@ const DependencyResult: React.FC<{
     <TextInput label={t('搜索依赖结果')} value={query} onChange={setQuery} placeholder={t('包名、版本或原始依赖声明')} />
     {!visible ? <EmptyResult title={t('没有匹配的依赖')} description={t('调整搜索词或命名空间筛选。')} /> : view === 'list' ? <div className="max-h-[34rem] overflow-auto rounded-md border border-slate-200 dark:border-slate-800">
       <table className="w-full min-w-[480px] text-xs"><thead className="sticky top-0 bg-slate-50 text-slate-500"><tr><th className="px-3 py-3 text-left">{t('包名')}</th><th className="px-3 py-3 text-left">{t('版本')}</th><th className="px-3 py-3 text-left">{t('读取状态')}</th><th className="px-3 py-3 text-left">{t('原始声明')}</th></tr></thead>
-        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">{flattenDependencyTree(visible).map(node => <tr key={`${node.provider}-${node.name}-${node.version}`} className="align-top hover:bg-slate-50/50"><td className="break-all px-3 py-3 font-semibold">{node.name}</td><td className="px-3 py-3 font-mono">{node.version}</td><td className={`px-3 py-3 ${node.error ? 'text-rose-600' : 'text-slate-500'}`}>{node.error ? node.error === 'limit' ? t('达到遍历上限') : node.error : node.verified ? t('已验证前缀') : t('已读取元数据')}</td><td className="max-w-sm break-all px-3 py-3 font-mono text-slate-500">{node.rawRequirement || '—'}</td></tr>)}</tbody>
+        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+          {flattenDependencyTree(visible).map(node => <tr key={[node.provider, node.name, node.version].join('/')} className="align-top hover:bg-slate-50/50">
+            <td className="break-all px-3 py-3 font-semibold">{node.name}</td>
+            <td className="px-3 py-3"><RegistryVersion node={node} /></td>
+            <td className="px-3 py-3 text-slate-500">{node.error ? <span className="text-rose-600">{node.error === 'limit' ? t('达到遍历上限') : node.error}</span> : node.circular ? t('循环引用') : node.verified ? t('已验证前缀') : t('已读取元数据')}</td>
+            <td className="max-w-sm px-3 py-3">{node.rawRequirement ? <Requirement node={node} /> : '—'}</td>
+          </tr>)}
+        </tbody>
       </table>
     </div> : <div className="max-h-[34rem] min-w-0 overflow-auto rounded-md border border-slate-200 p-2 dark:border-slate-800"><TreeNodeView node={visible} /></div>}
   </div>;
@@ -958,6 +984,7 @@ export const NuGetDependencyVisualizerTool: React.FC = () => {
   const run = async () => {
     if (!name.trim()) return;
     setBusy(true);
+    setRoot(null);
     setStatus(c.loading);
     const fetchCached = new Map<string, Promise<unknown>>();
     const budget = createDependencyBudget(DEFAULT_DEPENDENCY_LIMITS);
@@ -973,8 +1000,11 @@ export const NuGetDependencyVisualizerTool: React.FC = () => {
       const resolveVersion = async (id: string, constraint?: string | null) => {
         const versions = (await cachedJson<{ versions: string[] }>(`${flat}${id.toLowerCase()}/index.json`)).versions;
         const normalized = normalizeNuGetVersionConstraint(constraint);
-        if (normalized) return versions.find(version => version.toLowerCase() === normalized.toLowerCase()) || versions[versions.length - 1];
-        return versions.filter(version => !version.includes('-')).pop() || versions[versions.length - 1] || 'latest';
+        const latestVersion = versions.at(-1);
+        if (!latestVersion) throw new Error(t('没有可用版本'));
+        const requested = versions.find(version => version.toLowerCase() === normalized?.toLowerCase());
+        const version = requested || versions.filter(version => !version.includes('-')).pop() || latestVersion;
+        return { version, latestVersion };
       };
       const metadata = async (id: string, version: string) => {
         const data = await cachedJson<{ items: Array<{ items?: Array<{ catalogEntry: Record<string, unknown> }>; '@id'?: string }> }>(`${registration}${id.toLowerCase()}/index.json`);
@@ -993,19 +1023,24 @@ export const NuGetDependencyVisualizerTool: React.FC = () => {
         const idLower = id.toLowerCase();
         if (!budget.canVisit(depth)) return createDependencyNode('nuget', id, 'limit', { error: 'limit' });
         if (path.has(idLower)) return createDependencyNode('nuget', id, 'circular', { circular: true });
-        const version = await resolveVersion(id, constraint);
+        const { version, latestVersion } = await resolveVersion(id, constraint);
         const [meta, verify] = await Promise.all([metadata(id, version), verified(id)]);
         const node = createDependencyNode('nuget', id, version, {
+          latestVersion,
           namespace: id.split('.')[0],
           verified: Boolean(verify?.verified),
           owners: verify?.owners || [],
           metadata: meta,
         });
-        const groups = (meta?.dependencyGroups as Array<{ dependencies?: Array<{ id: string; range?: string }> }> | undefined) || [];
-        const deps = new Map<string, string | null>();
-        groups.forEach(group => group.dependencies?.forEach(dep => deps.set(dep.id, dep.range || null)));
+        const groups = (meta?.dependencyGroups || []) as Parameters<typeof nugetRequirements>[0];
         const nextPath = new Set(path).add(idLower);
-        node.children = await Promise.all(Array.from(deps.entries()).map(([dep, range]) => visit(dep, range, depth + 1, nextPath)));
+        node.children = await Promise.all(nugetRequirements(groups).map(async ({ id: childId, range, rawRequirement }) => {
+          try {
+            return { ...await visit(childId, range, depth + 1, nextPath), rawRequirement };
+          } catch (error) {
+            return createDependencyNode('nuget', childId, 'error', { rawRequirement, error: (error as Error).message });
+          }
+        }));
         return node;
       };
       const nextRoot = await visit(name, null, 0);
@@ -1023,10 +1058,10 @@ export const NuGetDependencyVisualizerTool: React.FC = () => {
     <div className="space-y-4">
       <Panel title={c.nugetDeps} description={t('查看 NuGet 包的递归依赖，再按命名空间聚焦需要研究的分支。')} icon={<Boxes className="h-5 w-5 text-primary-500" />}>
         <form onSubmit={event => { event.preventDefault(); void run(); }} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <TextInput label={c.packageName} value={name} onChange={setName} required disabled={busy} />
+          <TextInput label={c.packageName} value={name} onChange={value => { setName(value); setRoot(null); setStatus(''); }} required disabled={busy} />
           <ActionButton type="submit" disabled={busy || !name.trim()} busy={busy}><Search className="h-4 w-4" />{t('分析依赖')}</ActionButton>
         </form>
-        <AdvancedControls><TextInput label={c.proxy} value={proxy} onChange={setProxy} disabled={busy} /><p className="text-xs leading-6 text-slate-500">{t('最多递归 4 层、250 个节点；使用包注册信息，不替代 lock 文件或完整版本解析。')}</p></AdvancedControls>
+        <AdvancedControls><TextInput label={c.proxy} value={proxy} onChange={value => { setProxy(value); setRoot(null); setStatus(''); }} disabled={busy} /><p className="text-xs leading-6 text-slate-500">{t('最多递归 4 层、250 个节点；使用包注册信息，不替代 lock 文件或完整版本解析。')}</p></AdvancedControls>
         <StatusLine status={status} busy={busy} tone={status.startsWith(c.error) ? 'error' : 'info'} />
       </Panel>
       <Panel title={c.results} actions={root && <ViewControls view={view} onChange={setView} />}>
@@ -1069,6 +1104,7 @@ export const PyPiDependencyExplorerTool: React.FC = () => {
   const run = async () => {
     if (!name.trim()) return;
     setBusy(true);
+    setRoot(null);
     setStatus(c.loading);
     const processed = new Map<string, DependencyNode>();
     const requested = extras.toLowerCase() === 'all' ? ['all'] : extras.split(',').map(item => item.trim().toLowerCase()).filter(Boolean);
@@ -1108,12 +1144,12 @@ export const PyPiDependencyExplorerTool: React.FC = () => {
     <div className="space-y-4">
       <Panel title={c.pypiDeps} description={t('读取 Python 包依赖与 Extras，再在结果中切换维护者过滤，无需重新请求。')} icon={<PackageCheck className="h-5 w-5 text-primary-500" />}>
         <form onSubmit={event => { event.preventDefault(); void run(); }} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
-          <TextInput label={c.packageName} value={name} onChange={setName} required disabled={busy} />
-          <TextInput label={c.extras} value={extras} onChange={setExtras} placeholder="all, security" disabled={busy} />
+          <TextInput label={c.packageName} value={name} onChange={value => { setName(value); setRoot(null); setStatus(''); }} required disabled={busy} />
+          <TextInput label={c.extras} value={extras} onChange={value => { setExtras(value); setRoot(null); setStatus(''); }} placeholder="all, security" disabled={busy} />
           <ActionButton type="submit" disabled={busy || !name.trim()} busy={busy}><Search className="h-4 w-4" />{t('分析依赖')}</ActionButton>
         </form>
         <p className="text-xs leading-6 text-slate-500">{t('Extras 留空读取基本依赖，逗号分隔指定扩展，all 读取根包的全部扩展。')}</p>
-        <AdvancedControls><TextInput label={c.proxy} value={proxy} onChange={setProxy} disabled={busy} /><p className="text-xs leading-6 text-slate-500">{t('按最新版本读取元数据；Python 版本与平台环境条件未完整求值，不能替代 pip 解析。')}</p></AdvancedControls>
+        <AdvancedControls><TextInput label={c.proxy} value={proxy} onChange={value => { setProxy(value); setRoot(null); setStatus(''); }} disabled={busy} /><p className="text-xs leading-6 text-slate-500">{t('按最新版本读取元数据；Python 版本与平台环境条件未完整求值，不能替代 pip 解析。')}</p></AdvancedControls>
         <StatusLine status={status} busy={busy} tone={status.startsWith(c.error) ? 'error' : 'info'} />
       </Panel>
       <Panel title={c.results} actions={root && <ViewControls view={view} onChange={setView} />}>
@@ -1138,6 +1174,7 @@ export const RustDependencyVisualizerTool: React.FC = () => {
   const run = async () => {
     if (!name.trim()) return;
     setBusy(true);
+    setRoot(null);
     setStatus(c.loading);
     const cache = new Map<string, Promise<unknown>>();
     const cachedJson = <T,>(url: string) => {
@@ -1147,19 +1184,25 @@ export const RustDependencyVisualizerTool: React.FC = () => {
     };
     try {
       const latest = async (crate: string) => (await cachedJson<{ crate: { max_version: string } }>(`https://crates.io/api/v1/crates/${crate}`)).crate.max_version;
-      const visit = async (crate: string, version: string, currentDepth: number): Promise<DependencyNode> => {
+      const budget = createDependencyBudget(DEFAULT_DEPENDENCY_LIMITS);
+      const visit = async (crate: string, currentDepth: number): Promise<DependencyNode> => {
+        if (!budget.canVisit(currentDepth)) return createDependencyNode('crates', crate, 'limit', { error: 'limit' });
         try {
+          const version = await latest(crate);
           const node = createDependencyNode('crates', crate, version);
           if (currentDepth >= depth) return node;
-          const data = await cachedJson<{ dependencies: Array<{ crate_id: string; kind: string; optional: boolean; req: string }> }>(`https://crates.io/api/v1/crates/${crate}/${version}/dependencies`);
+          const data = await cachedJson<{ dependencies: Array<{ crate_id: string; kind: string; optional: boolean; req: string; target?: string }> }>(`https://crates.io/api/v1/crates/${crate}/${version}/dependencies`);
           const normal = data.dependencies.filter(dep => dep.kind === 'normal');
-          node.children = await Promise.all(normal.map(async dep => visit(dep.crate_id, await latest(dep.crate_id), currentDepth + 1)));
+          node.children = await Promise.all(normal.map(async dep => ({
+            ...await visit(dep.crate_id, currentDepth + 1),
+            rawRequirement: [dep.crate_id, dep.req, dep.target, dep.optional && 'optional'].filter(Boolean).join(' · '),
+          })));
           return node;
         } catch (error) {
-          return createDependencyNode('crates', crate, version, { error: (error as Error).message });
+          return createDependencyNode('crates', crate, 'error', { error: (error as Error).message });
         }
       };
-      const nextRoot = await visit(name, await latest(name), 0);
+      const nextRoot = await visit(name, 0);
       setRoot(nextRoot);
       setStatus(nextRoot.error ? `${c.error}: ${nextRoot.error}` : `${flattenDependencyTree(nextRoot).length} ${c.results}`);
     } catch (error) {
@@ -1173,12 +1216,12 @@ export const RustDependencyVisualizerTool: React.FC = () => {
     <div className="space-y-4">
       <Panel title={c.rustDeps} description={t('从一个 Crate 开始，选择探索深度，查看普通依赖的树与列表。')} icon={<Boxes className="h-5 w-5 text-primary-500" />}>
         <form onSubmit={event => { event.preventDefault(); void run(); }} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem_auto] sm:items-end">
-          <TextInput label={c.crateName} value={name} onChange={setName} required disabled={busy} />
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">{c.depth}<select aria-label={c.depth} value={depth} onChange={event => setDepth(Number(event.target.value))} disabled={busy} className="ui-select h-10 rounded-md border border-slate-200 bg-white px-3">{[0, 1, 2, 3, 4].map(value => <option key={value} value={value}>{value}</option>)}</select></label>
+          <TextInput label={c.crateName} value={name} onChange={value => { setName(value); setRoot(null); setStatus(''); }} required disabled={busy} />
+          <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">{c.depth}<select aria-label={c.depth} value={depth} onChange={event => { setDepth(Number(event.target.value)); setRoot(null); setStatus(''); }} disabled={busy} className="ui-select h-10 rounded-md border border-slate-200 bg-white px-3">{[0, 1, 2, 3, 4].map(value => <option key={value} value={value}>{value}</option>)}</select></label>
           <ActionButton type="submit" disabled={busy || !name.trim()} busy={busy}><Search className="h-4 w-4" />{t('分析依赖')}</ActionButton>
         </form>
         <p className="text-xs leading-6 text-slate-500">{t('深度 0 只读取根包；更深层级会增加网络请求。依赖按最新版本展示，不代表 Cargo 的最终解析结果。')}</p>
-        <AdvancedControls><TextInput label={c.proxy} value={proxy} onChange={setProxy} disabled={busy} /><p className="text-xs leading-6 text-slate-500">{t('默认代理用于读取 crates.io；可调整代理模板。')}</p></AdvancedControls>
+        <AdvancedControls><TextInput label={c.proxy} value={proxy} onChange={value => { setProxy(value); setRoot(null); setStatus(''); }} disabled={busy} /><p className="text-xs leading-6 text-slate-500">{t('默认代理用于读取 crates.io；可调整代理模板。')}</p></AdvancedControls>
         <StatusLine status={status} busy={busy} tone={status.startsWith(c.error) ? 'error' : 'info'} />
       </Panel>
       <Panel title={c.results} actions={root && <ViewControls view={view} onChange={setView} />}>

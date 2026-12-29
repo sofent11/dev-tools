@@ -40,6 +40,7 @@ export interface DependencyNode {
   provider: DependencyProvider;
   children: DependencyNode[];
   rawRequirement?: string;
+  latestVersion?: string;
   namespace?: string;
   owners?: string[];
   verified?: boolean;
