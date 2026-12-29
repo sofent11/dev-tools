@@ -21,7 +21,7 @@
     "postinstall": "node scripts/prepare-runtime-assets.mjs --check",
     "catalog:generate": "node scripts/generate-tool-catalog.mjs",
     "check:catalog": "node scripts/generate-tool-catalog.mjs --check",
-    "verify": "npm run typecheck && npm run lint && npm run check:i18n && npm run check:routes && npm run check:catalog && npm run check:modules && npm run check:docs && npm run assets:check && npm run test:unit && npm run audit:prod && npm run build && npm run check:bundle && npm run test:e2e",
+    "verify": "node scripts/verify.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
     "build:shortcut": "node scripts/generate-video-shortcut.mjs",
     "check:modules": "node scripts/check-module-boundaries.mjs"
