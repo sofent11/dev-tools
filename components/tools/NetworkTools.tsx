@@ -131,13 +131,13 @@ class MockEventSource {
 
 export const HttpBuilderTool: React.FC = () => {
   useLocaleRender();
-    const { copied: responseCopied, copy: copyResponse } = useCopyToClipboard();
-    const [method, setMethod] = useDraftState('components/tools/NetworkTools.tsx:HttpBuilderTool:method', 'GET');
-    const [url, setUrl] = useDraftState('components/tools/NetworkTools.tsx:HttpBuilderTool:url', '');
-    const [headers, setHeaders] = useDraftState('components/tools/NetworkTools.tsx:HttpBuilderTool:headers', '{\n  "Content-Type": "application/json"\n}');
-    const [body, setBody] = useDraftState('components/tools/NetworkTools.tsx:HttpBuilderTool:body', '');
-    const [bodyMode, setBodyMode] = useState<RequestBodyMode>('raw');
+    const [request, setRequest] = useDraftState('http:request', {
+        method: 'GET', url: '', headers: '{\n  "Content-Type": "application/json"\n}',
+        body: '', bodyMode: 'raw' as RequestBodyMode,
+    });
+    const { method, url, headers, body, bodyMode } = request;
     const [response, setResponse] = useState('');
+    const { copied: responseCopied, copy: copyResponse } = useCopyToClipboard(response);
     const [loading, setLoading] = useState(false);
     const requestRef = useRef<AbortController | null>(null);
     useEffect(() => () => { const controller = requestRef.current; requestRef.current = null; controller?.abort(); }, []);
@@ -155,15 +155,24 @@ export const HttpBuilderTool: React.FC = () => {
         setTimeout(() => setCopiedSnippet(false), 1500);
     };
 
+    const invalidateResponse = () => {
+        requestRef.current?.abort();
+        requestRef.current = null;
+        setLoading(false);
+        setResponse('');
+        setCopiedSnippet(false);
+        setShowCorsAlert(false);
+    };
+
+    const editRequest = (changes: Partial<typeof request>) => {
+        invalidateResponse();
+        setRequest(previous => ({ ...previous, ...changes }));
+    };
+
     const handleImportCurl = () => {
         if (!curlInput.trim()) return;
         try {
-            const parsed = parseCurlCommand(curlInput);
-            setMethod(parsed.method);
-            setUrl(parsed.url);
-            setHeaders(parsed.headers);
-            setBody(parsed.body);
-            setBodyMode(parsed.bodyMode);
+            editRequest(parseCurlCommand(curlInput));
             setShowCurlModal(false);
             setCurlInput('');
         } catch (e) {
@@ -368,14 +377,17 @@ export const HttpBuilderTool: React.FC = () => {
             body: '{\n  "status": "ok"\n}',
             delay: 0
         };
+        invalidateResponse();
         setMockRules([...mockRules, newRule]);
     };
 
     const deleteMockRule = (id: string) => {
+        invalidateResponse();
         setMockRules(mockRules.filter(r => r.id !== id));
     };
 
     const updateMockRule = (id: string, updates: Partial<MockRule>) => {
+        invalidateResponse();
         setMockRules(mockRules.map(r => r.id === id ? { ...r, ...updates } : r));
     };
 
@@ -401,9 +413,9 @@ export const HttpBuilderTool: React.FC = () => {
                     parseFormBodyLines(body).forEach(([key, value]) => {
                         formData.append(key, value);
                     });
-                    delete normalizedHeaders['Content-Type'];
-                    delete normalizedHeaders['content-type'];
-                    delete normalizedHeaders['content-length'];
+                    for (const key of Object.keys(normalizedHeaders)) {
+                        if (['content-type', 'content-length'].includes(key.toLowerCase())) delete normalizedHeaders[key];
+                    }
                     options.body = formData;
                 } else {
                     options.body = body;
@@ -442,7 +454,7 @@ export const HttpBuilderTool: React.FC = () => {
                         <select
                             className="p-2.5 border rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-xs font-bold focus:outline-none"
                             value={method}
-                            onChange={e => setMethod(e.target.value)}
+                            onChange={e => editRequest({ method: e.target.value })}
                         >
                             <option>GET</option>
                             <option>POST</option>
@@ -457,7 +469,7 @@ export const HttpBuilderTool: React.FC = () => {
                             className="flex-1 p-2.5 border rounded-xl font-mono text-xs border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-200"
                             placeholder="https://api.example.com/data"
                             value={url}
-                            onChange={e => setUrl(e.target.value)}
+                            onChange={e => editRequest({ url: e.target.value })}
                         />
                         <Button onClick={() => setShowCurlModal(true)} variant="secondary">{tr("导入 cURL")}</Button>
                         <Button onClick={() => sendRequest()} disabled={loading || !url.trim()} icon={<Send className="w-4 h-4"/>}>
@@ -495,8 +507,8 @@ export const HttpBuilderTool: React.FC = () => {
                             <input
                                 type="checkbox" checked={useProxy}
                                 onChange={e => {
+                                    invalidateResponse();
                                     setUseProxy(e.target.checked);
-                                    if (e.target.checked) setShowCorsAlert(false);
                                 }}
                                 className="rounded text-primary-600 focus:ring-primary-400"
                             />
@@ -507,7 +519,7 @@ export const HttpBuilderTool: React.FC = () => {
                                 <span className="text-slate-400">{tr("代理服务器:")}</span>
                                 <select
                                     value={proxyUrl}
-                                    onChange={e => setProxyUrl(e.target.value)}
+                                    onChange={e => { invalidateResponse(); setProxyUrl(e.target.value); }}
                                     className="p-1 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-md font-mono text-[10px]"
                                 >
                                     <option value="https://api.allorigins.win/raw?url=">{tr("AllOrigins (免配置)")}</option>
@@ -552,7 +564,7 @@ export const HttpBuilderTool: React.FC = () => {
                             <textarea
                                 className="flex-1 w-full p-2.5 border rounded-xl font-mono text-xs bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 focus:outline-none resize-none leading-relaxed"
                                 value={headers}
-                                onChange={e => setHeaders(e.target.value)}
+                                onChange={e => editRequest({ headers: e.target.value })}
                             />
                         </div>
                         <div className="flex flex-col gap-1.5 min-h-[120px]">
@@ -561,7 +573,7 @@ export const HttpBuilderTool: React.FC = () => {
                                 <select
                                     className="p-1.5 border rounded-lg bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-[11px] font-semibold focus:outline-none"
                                     value={bodyMode}
-                                    onChange={e => setBodyMode(e.target.value as RequestBodyMode)}
+                                    onChange={e => editRequest({ bodyMode: e.target.value as RequestBodyMode })}
                                 >
                                     <option value="raw">Raw Body</option>
                                     <option value="form-data">multipart/form-data</option>
@@ -571,7 +583,7 @@ export const HttpBuilderTool: React.FC = () => {
                                 className="flex-1 w-full p-2.5 border rounded-xl font-mono text-xs bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 focus:outline-none resize-none leading-relaxed"
                                 value={body}
                                 placeholder={tr(bodyMode === 'form-data' ? 'layout=earring_text\nartifact=dxf\ntext=Mimi' : 'Raw request payload')}
-                                onChange={e => setBody(e.target.value)}
+                                onChange={e => editRequest({ body: e.target.value })}
                             />
                             {bodyMode === 'form-data' && (
                                 <p className="text-[11px] text-slate-500 leading-relaxed">
@@ -601,7 +613,7 @@ export const HttpBuilderTool: React.FC = () => {
                             </div>
                         </div>
 
-                        <div className="flex justify-end gap-2 bg-slate-50 px-3 py-2 text-xs"><Button size="sm" variant="ghost" disabled={!response} onClick={() => copyResponse(response)} icon={responseCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}>{tr("复制响应")}</Button></div>
+                        <div className="flex justify-end gap-2 bg-slate-50 px-3 py-2 text-xs"><Button size="sm" variant="ghost" disabled={loading || !response} onClick={() => copyResponse(response)} icon={responseCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}>{tr("复制响应")}</Button></div>
                         {resTab === 'response' ? (
                             <textarea
                                 readOnly
@@ -652,7 +664,7 @@ export const HttpBuilderTool: React.FC = () => {
                             <label className="relative inline-flex items-center cursor-pointer select-none text-[10px]">
                                 <input
                                     type="checkbox" checked={mockEnabled}
-                                    onChange={e => setMockEnabled(e.target.checked)}
+                                    onChange={e => { invalidateResponse(); setMockEnabled(e.target.checked); }}
                                     className="sr-only peer"
                                 />
                                 <div className="w-8 h-4 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all dark:border-slate-600 peer-checked:bg-emerald-500"></div>

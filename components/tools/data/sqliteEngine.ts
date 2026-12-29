@@ -16,7 +16,7 @@ export const executeSqliteTask = (SQL: SqlJsStatic, input: { snapshot?: Uint8Arr
     const results: QueryExecResult[] = [];
     let rows = 0;
     let bytes = 0;
-    for (const statement of db.iterateStatements(input.sql || 'SELECT * FROM sqlite_master LIMIT 100')) {
+    for (const statement of db.iterateStatements(input.sql ?? '')) {
       const columns = statement.getColumnNames();
       const values: QueryExecResult['values'] = [];
       while (statement.step()) {

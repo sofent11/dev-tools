@@ -32,7 +32,7 @@ export const ContentEditor: React.FC<{
   children?: React.ReactNode;
 }> = ({ label, value, onChange, placeholder, actions, error, output, onUseResult, children }) => {
   useLocaleRender();
-  const { copied, copy } = useCopyToClipboard();
+  const { copied, copy } = useCopyToClipboard(value);
   const editorId = React.useId();
   return (
     <section className="flex min-w-0 flex-col gap-2">
