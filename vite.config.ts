@@ -18,6 +18,8 @@ export default defineConfig(() => {
           { find: '@', replacement: path.resolve(__dirname, '.') },
           // Use the modular browser-compatible entry so ZIP and PDF share pako.
           { find: /^jszip$/, replacement: path.resolve(__dirname, 'node_modules/jszip/lib/index.js') },
+          // The prebuilt SVGO browser bundle embeds its own versions of CSS dependencies.
+          { find: /^svgo\/browser$/, replacement: path.resolve(__dirname, 'node_modules/svgo/lib/svgo.js') },
         ]
       },
       build: {
