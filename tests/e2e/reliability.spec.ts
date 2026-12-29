@@ -1,3 +1,4 @@
+import { readPersisted } from './scratchpad-helpers';
 import { expect, test, type Page } from '@playwright/test';
 import path from 'node:path';
 const selectTool = async (page: Page, name: string) => {
@@ -96,16 +97,7 @@ test('sensitive scratchpad content stays out of both persistent stores', async (
   await page.evaluate(() => dispatchEvent(new CustomEvent('add-scratchpad-item', { detail: { name:'private-fixture.pem', content:'private-fixture-secret', sensitive:true, type:'text' } })));
   await page.getByLabel('打开全局数据暂存箱').click();
   await expect(page.getByRole('button',{name:'private-fixture.pem',exact:true})).toBeVisible();
-  const persisted = await page.evaluate(async () => {
-    const text = localStorage.getItem('devtoolbox-scratchpad-storage');
-    const records = await new Promise<unknown[]>((resolve,reject)=>{
-      const request=indexedDB.open('devtoolbox-scratchpad-db',1);
-      request.onupgradeneeded=()=>request.result.createObjectStore('entries');
-      request.onerror=()=>reject(request.error);
-      request.onsuccess=()=>{const db=request.result;const get=db.transaction('entries').objectStore('entries').getAll();get.onsuccess=()=>{resolve(get.result);db.close();};get.onerror=()=>reject(get.error);};
-    });
-    return JSON.stringify({text,records});
-  });
+  const persisted = await readPersisted(page);
   expect(persisted).not.toContain('private-fixture-secret');
   expect(persisted).not.toContain('private-fixture.pem');
   await page.reload();

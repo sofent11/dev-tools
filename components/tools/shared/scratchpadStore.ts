@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
-import { saveEntity, deleteEntity, getEntity, clearEntities } from './scratchpadDb';
+import { createVersionedScratchpadName } from './scratchpadNames';
+import { saveEntity, deleteEntity, getEntity, clearEntities, listItems, updateEntity } from './scratchpadDb';
 import { notifyToast } from './notifyToast';
 
 export type ScratchpadStorageStatus = 'ok' | 'degraded' | 'error';
@@ -20,6 +20,7 @@ export interface ScratchpadItem {
   isLarge?: boolean;
   isBinary?: boolean;
   thumbnail?: string;
+  fallback?: boolean;
 }
 
 export interface ScratchpadPayload {
@@ -41,6 +42,7 @@ interface ScratchpadState {
   lastStorageError?: string;
   addItem: (nameOrPayload: string | ScratchpadPayload, content?: string | Blob | ArrayBuffer, type?: string, mimeType?: string) => void;
   addItemAsync: (nameOrPayload: string | ScratchpadPayload, content?: string | Blob | ArrayBuffer, type?: string, mimeType?: string) => Promise<string>;
+  reload: () => Promise<void>;
   estimateQuota: () => Promise<StorageEstimate | null>;
   updateItem: (id: string, updates: Partial<Pick<ScratchpadItem, 'name' | 'type' | 'mime' | 'mimeType' | 'sourceTool' | 'originAction'>>) => void;
   removeItem: (id: string) => void;
@@ -76,23 +78,6 @@ const getContentSize = (content: string | Blob | ArrayBuffer) => {
   if (content instanceof Blob) return content.size;
   if (content instanceof ArrayBuffer) return content.byteLength;
   return new Blob([content]).size;
-};
-
-const createVersionedScratchpadName = (name: string, existingNames: Set<string>) => {
-  if (!existingNames.has(name)) return name;
-
-  const extensionMatch = name.match(/(\.[^./\\]+)$/);
-  const extension = extensionMatch?.[1] || '';
-  const stem = extension ? name.slice(0, -extension.length) : name;
-  let index = 2;
-  let candidate = `${stem} (${index})${extension}`;
-
-  while (existingNames.has(candidate)) {
-    index += 1;
-    candidate = `${stem} (${index})${extension}`;
-  }
-
-  return candidate;
 };
 
 const generateImageThumbnail = (content: string | Blob): Promise<string | undefined> => {
@@ -159,151 +144,200 @@ export const getScratchpadItemContent = async (item: ScratchpadItem): Promise<st
   return getEntity(item.id);
 };
 
-export const useScratchpadStore = create<ScratchpadState>()(
-  persist(
-    (set, get) => ({
-      items: [],
-      storageStatus: 'ok',
-      lastStorageError: undefined,
+const fallbackPrefix = 'devtoolbox-scratchpad-fallback:';
+const readFallback = (): ScratchpadItem[] => {
+  const items: ScratchpadItem[] = [];
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith(fallbackPrefix)) continue;
+      const item: ScratchpadItem = JSON.parse(localStorage.getItem(key) || 'null');
+      if (item?.fallback && !item.sensitive && key === fallbackPrefix + item.id) items.push(item);
+    }
+  } catch { /* IndexedDB can still be available when localStorage is disabled. */ }
+  return items;
+};
 
-      addItem: (nameOrPayload, content = '', type = 'text', mimeType) => {
-        get().addItemAsync(nameOrPayload, content, type, mimeType).catch((err) => {
-          console.error('Background scratchpad stashing failed:', err);
-          notifyToast({
-            title: '暂存箱保存失败',
-            description: err instanceof Error ? err.message : '浏览器本地存储不可用，请下载文件或清理空间后重试。',
-            tone: 'error',
-          });
-        });
-      },
+let revision = 0;
+let channel: BroadcastChannel | undefined;
 
-      addItemAsync: async (nameOrPayload, content = '', type = 'text', mimeType) => {
-        const payload = toPayload(nameOrPayload, content, type, mimeType);
-        const id = payload.id || createScratchpadItemId();
-        const timestamp = payload.timestamp || Date.now();
-        const itemType = payload.type || 'text';
-        const resolvedMime = payload.mime || payload.mimeType;
-        const size = getContentSize(payload.content);
-        const isBinary = payload.content instanceof Blob || payload.content instanceof ArrayBuffer;
-        const isLarge = typeof payload.content === 'string' && size >= 100000;
-        let contentForZustand = '';
-        let thumbnail: string | undefined;
-        let nextMime = resolvedMime;
+export const useScratchpadStore = create<ScratchpadState>((set, get) => ({
+  items: [],
+  storageStatus: 'ok',
 
-        if (typeof payload.content === 'string') {
-          contentForZustand = isLarge ? '' : payload.content;
-          if (itemType === 'image' || payload.content.startsWith('data:image/')) {
-            thumbnail = await generateImageThumbnail(payload.content);
-            if (!nextMime && payload.content.startsWith('data:')) {
-              nextMime = payload.content.match(/^data:([^;]+);/)?.[1];
-            }
-          }
-        } else if (payload.content instanceof Blob) {
-          nextMime = nextMime || payload.content.type;
-          if (payload.content.type.startsWith('image/')) {
-            thumbnail = await generateImageThumbnail(payload.content);
-          }
+  reload: async () => {
+    const request = ++revision;
+    let records: ScratchpadItem[];
+    let failure: string | undefined;
+    try { records = await listItems(); }
+    catch (error) {
+      failure = (error as Error).message;
+      records = get().items.filter(item => !item.sensitive && !item.fallback);
+    }
+    if (request !== revision) return;
+    const fallback = readFallback();
+    const session = get().items.filter(item => item.sensitive);
+    set({
+      items: [...session, ...fallback, ...records].sort((a, b) => b.timestamp - a.timestamp),
+      storageStatus: failure || fallback.length ? 'degraded' : 'ok',
+      lastStorageError: failure,
+    });
+  },
+
+  addItem: (nameOrPayload, content = '', type = 'text', mimeType) => {
+    get().addItemAsync(nameOrPayload, content, type, mimeType).catch((err) => {
+      console.error('Background scratchpad stashing failed:', err);
+      notifyToast({
+        title: '暂存箱保存失败',
+        description: err instanceof Error ? err.message : '浏览器本地存储不可用，请下载文件或清理空间后重试。',
+        tone: 'error',
+      });
+    });
+  },
+
+  addItemAsync: async (nameOrPayload, content = '', type = 'text', mimeType) => {
+    const payload = toPayload(nameOrPayload, content, type, mimeType);
+    const id = payload.id && !get().items.some(item => item.id === payload.id) ? payload.id : createScratchpadItemId();
+    const timestamp = payload.timestamp || Date.now();
+    const itemType = payload.type || 'text';
+    const resolvedMime = payload.mime || payload.mimeType;
+    const size = getContentSize(payload.content);
+    const isBinary = payload.content instanceof Blob || payload.content instanceof ArrayBuffer;
+    const isLarge = typeof payload.content === 'string' && size >= 100000;
+    let preview = '';
+    let thumbnail: string | undefined;
+    let nextMime = resolvedMime;
+
+    if (typeof payload.content === 'string') {
+      preview = isLarge ? '' : payload.content;
+      if (!payload.sensitive && (itemType === 'image' || payload.content.startsWith('data:image/'))) {
+        thumbnail = await generateImageThumbnail(payload.content);
+        if (!nextMime && payload.content.startsWith('data:')) {
+          nextMime = payload.content.match(/^data:([^;]+);/)?.[1];
         }
+      }
+    } else if (payload.content instanceof Blob) {
+      nextMime = nextMime || payload.content.type;
+      if (!payload.sensitive && payload.content.type.startsWith('image/')) {
+        thumbnail = await generateImageThumbnail(payload.content);
+      }
+    }
 
-        try {
-          if (payload.sensitive) sessionContent.set(id, payload.content);
-          else await saveEntity(id, payload.content);
-          set({ storageStatus: 'ok', lastStorageError: undefined });
-        } catch (err) {
-          const message = err instanceof Error ? err.message : '暂存箱 IndexedDB 写入失败';
-          const canDegradeToMetadata = typeof payload.content === 'string' && !isLarge;
-          set({ storageStatus: canDegradeToMetadata ? 'degraded' : 'error', lastStorageError: message });
-          if (!canDegradeToMetadata) {
-            throw new Error(`暂存箱存储失败：${message}`);
-          }
-        }
+    const item: ScratchpadItem = {
+      id, name: createVersionedScratchpadName(payload.name, new Set(get().items.map(entry => entry.name))),
+      content: payload.sensitive ? '' : preview, type: itemType, timestamp, size,
+      mime: nextMime, mimeType: nextMime, sourceTool: payload.sourceTool, sensitive: payload.sensitive,
+      originAction: payload.originAction, isLarge, isBinary, thumbnail,
+    };
+    if (payload.sensitive) {
+      sessionContent.set(id, payload.content);
+      set(state => ({ items: [item, ...state.items] }));
+      return id;
+    }
+    try {
+      await saveEntity(item, payload.content);
+    } catch (error) {
+      const message = (error as Error).message;
+      if (isBinary || isLarge) {
+        set({ storageStatus: 'error', lastStorageError: message });
+        throw new Error('暂存箱存储失败：' + message);
+      }
+      // One key per fallback item avoids sharing a read-modify-write list.
+      item.fallback = true;
+      try { localStorage.setItem(fallbackPrefix + id, JSON.stringify(item)); }
+      catch (storageError) {
+        set({ storageStatus: 'error', lastStorageError: (storageError as Error).message });
+        throw storageError;
+      }
+      set(state => ({ items: [item, ...state.items], storageStatus: 'degraded', lastStorageError: message }));
+      return id;
+    }
+    channel?.postMessage('changed');
+    await get().reload();
+    return id;
+  },
 
-        set((state) => {
-          const resolvedName = createVersionedScratchpadName(payload.name, new Set(state.items.map(item => item.name)));
-          const newItem: ScratchpadItem = {
-            id,
-            name: resolvedName,
-            content: payload.sensitive ? '' : contentForZustand,
-            type: itemType,
-            timestamp,
-            size,
-            mime: nextMime,
-            mimeType: nextMime,
-            sourceTool: payload.sourceTool,
-            sensitive: payload.sensitive,
-            originAction: payload.originAction,
-            isLarge,
-            isBinary,
-            thumbnail,
-          };
-          return { items: [newItem, ...state.items] };
-        });
+  estimateQuota: async () => {
+    if (typeof navigator === 'undefined' || !navigator.storage?.estimate) return null;
+    try {
+      return await navigator.storage.estimate();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '无法读取浏览器存储配额';
+      set({ storageStatus: 'degraded', lastStorageError: message });
+      return null;
+    }
+  },
 
-        return id;
-      },
+  updateItem: async (id, changes) => {
+    const item = get().items.find(entry => entry.id === id);
+    if (!item) return;
+    try {
+      if (item.sensitive) {
+        set(state => ({ items: state.items.map(entry => entry.id === id ? { ...entry, ...changes } : entry) }));
+        return;
+      }
+      if (item.fallback) {
+        const key = fallbackPrefix + id;
+        const raw = localStorage.getItem(key);
+        if (raw) localStorage.setItem(key, JSON.stringify({ ...JSON.parse(raw), ...changes }));
+      } else {
+        await updateEntity(id, changes);
+        channel?.postMessage('changed');
+      }
+      await get().reload();
+    } catch (error) {
+      notifyToast({ title: '暂存箱更新失败', description: (error as Error).message, tone: 'error' });
+    }
+  },
 
-      estimateQuota: async () => {
-        if (typeof navigator === 'undefined' || !navigator.storage?.estimate) return null;
-        try {
-          return await navigator.storage.estimate();
-        } catch (err) {
-          const message = err instanceof Error ? err.message : '无法读取浏览器存储配额';
-          set({ storageStatus: 'degraded', lastStorageError: message });
-          return null;
-        }
-      },
+  removeItem: async id => {
+    const item = get().items.find(entry => entry.id === id);
+    if (!item) return;
+    try {
+      if (item.sensitive) {
+        sessionContent.delete(id);
+        set(state => ({ items: state.items.filter(entry => entry.id !== id) }));
+        return;
+      }
+      if (item.fallback) localStorage.removeItem(fallbackPrefix + id);
+      else {
+        await deleteEntity(id);
+        channel?.postMessage('changed');
+      }
+      await get().reload();
+    } catch (error) {
+      notifyToast({ title: '暂存箱删除失败', description: (error as Error).message, tone: 'error' });
+    }
+  },
 
-      updateItem: (id, updates) => set((state) => ({
-        items: state.items.map((item) => (item.id === id ? { ...item, ...updates } : item)),
-      })),
-
-      removeItem: async (id) => {
-        try {
-          if (!get().items.find(item => item.id === id)?.sensitive) await deleteEntity(id);
-          set(state => ({ items: state.items.filter(item => item.id !== id) }));
-          sessionContent.delete(id);
-        } catch (error) {
-          notifyToast({ title: '暂存箱删除失败', description: (error as Error).message, tone: 'error' });
-        }
-      },
-      clearAll: async () => {
-        try {
-          await clearEntities();
-          set({ items: [] });
-          sessionContent.clear();
-        } catch (error) {
-          notifyToast({ title: '暂存箱清空失败', description: (error as Error).message, tone: 'error' });
-        }
-      },
-    }),
-    {
-      name: 'devtoolbox-scratchpad-storage',
-      // Do not let Zustand silently disable persistence when localStorage access throws.
-      // Reads can degrade at startup; writes must fail so callers do not report a durable save.
-      storage: createJSONStorage(() => ({
-        getItem: name => { try { return localStorage.getItem(name); } catch { return null; } },
-        setItem: (name, value) => localStorage.setItem(name, value),
-        removeItem: name => localStorage.removeItem(name),
-      })),
-      version: 1,
-      migrate: (persisted: unknown) => {
-        const state = persisted as Partial<ScratchpadState>;
-        const items = state.items || [];
-        for (const item of items.filter(item => item.sensitive)) {
-          void deleteEntity(item.id).catch(() => notifyToast({ title: '旧版敏感记录清理失败，请清除站点存储。', tone: 'error' }));
-        }
-        return { ...state, items: items.filter(item => !item.sensitive) };
-      },
-      partialize: (state) => ({
-        items: state.items.filter(item => !item.sensitive),
-        storageStatus: state.storageStatus,
-        lastStorageError: state.lastStorageError,
-      }),
-    },
-  ),
-);
+  clearAll: async () => {
+    sessionContent.clear();
+    set(state => ({ items: state.items.filter(item => !item.sensitive) }));
+    try {
+      for (const item of readFallback()) localStorage.removeItem(fallbackPrefix + item.id);
+      await clearEntities();
+      channel?.postMessage('changed');
+    } catch (error) {
+      notifyToast({ title: '暂存箱清空失败', description: (error as Error).message, tone: 'error' });
+    } finally { await get().reload(); }
+  },
+}));
 
 if (typeof window !== 'undefined') {
+  const reload = () => { void useScratchpadStore.getState().reload(); };
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key.startsWith(fallbackPrefix)) reload();
+  };
+  if (window.BroadcastChannel) {
+    try {
+      channel = new window.BroadcastChannel('devtoolbox-scratchpad');
+      channel.onmessage = reload;
+    } catch { /* Focus and pageshow still refresh tabs with restricted storage. */ }
+  }
+  window.addEventListener('storage', onStorage);
+  window.addEventListener('focus', reload);
+  window.addEventListener('pageshow', reload);
+  reload();
+
   if (window.__devToolboxScratchpadBridge) {
     window.removeEventListener('add-scratchpad-item', window.__devToolboxScratchpadBridge);
   }
@@ -319,6 +353,10 @@ if (typeof window !== 'undefined') {
 
   if (import.meta.hot) {
     import.meta.hot.dispose(() => {
+      channel?.close();
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('focus', reload);
+      window.removeEventListener('pageshow', reload);
       window.removeEventListener('add-scratchpad-item', scratchpadBridge);
       if (window.__devToolboxScratchpadBridge === scratchpadBridge) {
         delete window.__devToolboxScratchpadBridge;

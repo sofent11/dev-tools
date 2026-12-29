@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../shared/scratchpadDb', () => ({
   saveEntity: vi.fn(),
+  listItems: vi.fn(async () => []),
+  updateEntity: vi.fn(),
   deleteEntity: vi.fn(),
   getEntity: vi.fn(),
   clearEntities: vi.fn(),
@@ -24,6 +26,7 @@ describe('scratchpad store degraded persistence', () => {
   beforeEach(() => {
     useScratchpadStore.setState({ items: [], storageStatus: 'ok', lastStorageError: undefined });
     vi.mocked(saveEntity).mockReset();
+    vi.mocked(localStorage.setItem).mockReset();
   });
 
   it('keeps small text items in metadata when IndexedDB save fails', async () => {
@@ -51,9 +54,22 @@ describe('scratchpad store degraded persistence', () => {
     expect(useScratchpadStore.getState().items).toHaveLength(0);
   });
 
-  it('rejects a save when metadata persistence is unavailable', async () => {
-    vi.mocked(localStorage.setItem).mockImplementationOnce(() => { throw new Error('metadata quota'); }).mockImplementationOnce(() => { throw new Error('metadata quota'); });
+  it('rejects a save when neither the primary nor the fallback metadata can commit', async () => {
+    vi.mocked(saveEntity).mockRejectedValueOnce(new Error('indexeddb blocked'));
+    vi.mocked(localStorage.setItem).mockImplementationOnce(() => { throw new Error('metadata quota'); });
     await expect(useScratchpadStore.getState().addItemAsync('note', 'text')).rejects.toThrow('metadata quota');
+    expect(useScratchpadStore.getState().storageStatus).toBe('error');
+    expect(useScratchpadStore.getState().items).toHaveLength(0);
+  });
+
+  it('keeps each degraded text entry under an independent key', async () => {
+    vi.mocked(saveEntity).mockRejectedValue(new Error('indexeddb blocked'));
+    const a = await useScratchpadStore.getState().addItemAsync('a.txt', 'a');
+    const b = await useScratchpadStore.getState().addItemAsync('b.txt', 'b');
+    const calls = vi.mocked(localStorage.setItem).mock.calls;
+    expect(calls[0][0]).toContain(a);
+    expect(calls[1][0]).toContain(b);
+    expect(calls[1][1]).not.toContain(a);
   });
 
   it('preserves source, sensitive, and origin metadata', async () => {
@@ -71,7 +87,7 @@ describe('scratchpad store degraded persistence', () => {
 
     expect(saveEntity).not.toHaveBeenCalled();
     expect(await getScratchpadItemContent(useScratchpadStore.getState().items[0])).toBe('secret-key');
-    expect(JSON.stringify(vi.mocked(localStorage.setItem).mock.calls.at(-1))).not.toContain('secret-key');
+    expect(localStorage.setItem).not.toHaveBeenCalled();
     expect(useScratchpadStore.getState().items[0]).toMatchObject({
       sourceTool: 'PGP',
       sensitive: true,
