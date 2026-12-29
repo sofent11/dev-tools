@@ -1,3 +1,4 @@
+import { formatJson } from '../data/jsonLayout';
 import React, { useMemo, useState } from 'react';
 import { Copy, Check, Download, Trash2, FolderArchive } from 'lucide-react';
 import { useI18n } from '../../../src/i18n';
@@ -311,7 +312,8 @@ export const ScratchpadItemCard: React.FC<{
           <div className="p-2 bg-slate-900 dark:bg-slate-950 border border-slate-850 rounded-lg font-mono text-[9px] text-emerald-400 max-h-16 overflow-y-auto leading-relaxed select-all whitespace-pre-wrap break-all scrollbar-none leading-normal">
             {(() => {
               try {
-                return JSON.stringify(JSON.parse(item.content), null, 2).slice(0, 180) + (item.content.length > 180 ? '...' : '');
+                const text = formatJson(item.content, 2);
+                return text.slice(0, 180) + (text.length > 180 ? '...' : '');
               } catch {
                 return item.content.slice(0, 150) + '...';
               }

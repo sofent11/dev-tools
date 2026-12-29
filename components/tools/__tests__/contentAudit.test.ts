@@ -6,6 +6,15 @@ import { findByteHighlights } from '../encoding/binarySearchCore';
 import { transformXml } from '../text/xmlCore';
 
 describe('audited content transformations', () => {
+  it.each([true, false])('keeps interleaved XML siblings and leading zeros (pretty=%s)', pretty => {
+    const inline = '<p><b>one</b> <i>two</i></p>';
+    expect(transformXml(inline, pretty)).toEqual(inline);
+    const output = transformXml('<r><a>001</a><b>x</b><a>002</a></r>', pretty);
+    const root = new DOMParser().parseFromString(output, 'application/xml').documentElement;
+    expect(Array.from(root.children, node => [node.nodeName, node.textContent])).toEqual([
+      ['a', '001'], ['b', 'x'], ['a', '002'],
+    ]);
+  });
   it('normalizes acronym and multi-line identifiers without merging lines', () => {
     expect(convertIdentifierCase('HTTPResponse\r\nuser_profile\nhello-world', 'camelCase')).toBe('httpResponse\nuserProfile\nhelloWorld');
     expect(convertIdentifierCase('user_profile', 'PascalCase')).toBe('UserProfile');

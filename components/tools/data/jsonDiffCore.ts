@@ -1,6 +1,8 @@
+import { compareNumber, isLosslessNumber } from 'lossless-json';
+import { stringifyExactJson, type JsonValue } from './jsonText';
+
+export type { JsonPrimitive, JsonValue } from './jsonText';
 export type DiffKind = 'same' | 'added' | 'removed' | 'changed';
-export type JsonPrimitive = string | number | boolean | null;
-export type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
 type MutableJsonContainer = JsonValue[] | { [key: string]: JsonValue };
 
 export interface DiffNode {
@@ -20,27 +22,17 @@ export interface JsonPatchOp {
 }
 
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+  Boolean(value) && typeof value === 'object' && !Array.isArray(value) && !isLosslessNumber(value);
 
 const getDiffContainerValue = (
   container: Record<string, JsonValue> | JsonValue[],
   key: string,
 ): JsonValue => (Array.isArray(container) ? container[Number(key)] : container[key]);
 
-const stableStringify = (value: JsonValue | undefined): string => {
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
-  if (isRecord(value)) {
-    return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${stableStringify(value[key] as JsonValue)}`).join(',')}}`;
-  }
-  return JSON.stringify(value);
-};
+const numeric = (value: JsonValue) => typeof value === 'number' || isLosslessNumber(value);
 
-export const previewValue = (value: JsonValue | undefined) => {
-  if (value === undefined) return 'undefined';
-  if (typeof value === 'string') return JSON.stringify(value);
-  if (typeof value === 'number' || typeof value === 'boolean' || value === null) return String(value);
-  return JSON.stringify(value);
-};
+export const previewValue = (value: JsonValue | undefined) =>
+  value === undefined ? 'undefined' : stringifyExactJson(value);
 
 const formatJsonPath = (segments: Array<string | number>): string =>
   segments.reduce<string>((path, segment) => {
@@ -54,25 +46,9 @@ export const toJsonPointer = (segments: Array<string | number>) =>
     ? ''
     : `/${segments.map(segment => String(segment).replace(/~/g, '~0').replace(/\//g, '~1')).join('/')}`;
 
-const compareJsonPathForPatch = (a: Array<string | number>, b: Array<string | number>) => {
-  const max = Math.max(a.length, b.length);
-  for (let i = 0; i < max; i++) {
-    const aSegment = a[i];
-    const bSegment = b[i];
-    if (aSegment === undefined) return -1;
-    if (bSegment === undefined) return 1;
-    if (typeof aSegment === 'number' && typeof bSegment === 'number' && aSegment !== bSegment) {
-      return bSegment - aSegment;
-    }
-    const diff = String(aSegment).localeCompare(String(bSegment));
-    if (diff !== 0) return diff;
-  }
-  return 0;
-};
-
 export const buildDiff = (left: JsonValue, right: JsonValue, key = 'root', path: Array<string | number> = []): DiffNode => {
   const displayPath = formatJsonPath(path);
-  if (stableStringify(left) === stableStringify(right)) {
+  if (left === right || (numeric(left) && numeric(right) && compareNumber(String(left), String(right)) === 0)) {
     return { key, path, displayPath, kind: 'same', left, right };
   }
 
@@ -106,15 +82,10 @@ export const buildDiff = (left: JsonValue, right: JsonValue, key = 'root', path:
       );
     });
 
-    return {
-      key,
-      path,
-      displayPath,
-      kind: children.some(child => child.kind !== 'same') ? 'changed' : 'same',
-      left,
-      right,
-      children,
-    };
+    if (children.every(child => child.kind === 'same')) {
+      return { key, path, displayPath, kind: 'same', left, right };
+    }
+    return { key, path, displayPath, kind: 'changed', left, right, children };
   }
 
   return { key, path, displayPath, kind: 'changed', left, right };
@@ -138,6 +109,7 @@ const getJsonChild = (container: MutableJsonContainer, segment: string | number)
 
 const setJsonChild = (container: MutableJsonContainer, segment: string | number, value: JsonValue) => {
   if (Array.isArray(container)) {
+    if (Number(segment) > container.length) throw new Error('请先合并前面的数组元素，或合并整个数组。');
     container[Number(segment)] = value;
   } else {
     Object.defineProperty(container, String(segment), { value, enumerable: true, writable: true, configurable: true });
@@ -187,6 +159,7 @@ export const deleteValueAtPath = (obj: JsonValue, path: (string | number)[]): Js
 };
 
 export const generateJsonPatch = (node: DiffNode): JsonPatchOp[] => {
+  const removals: JsonPatchOp[] = [];
   const ops: JsonPatchOp[] = [];
   const visit = (n: DiffNode) => {
     if (n.kind === 'added') {
@@ -196,7 +169,7 @@ export const generateJsonPatch = (node: DiffNode): JsonPatchOp[] => {
         value: n.right,
       });
     } else if (n.kind === 'removed') {
-      ops.push({
+      removals.push({
         op: 'remove',
         path: toJsonPointer(n.path),
       });
@@ -210,15 +183,7 @@ export const generateJsonPatch = (node: DiffNode): JsonPatchOp[] => {
     n.children?.forEach(visit);
   };
   visit(node);
-  return ops.sort((a, b) => {
-    if (a.op === 'remove' && b.op === 'remove') {
-      return compareJsonPathForPatch(
-        b.path.split('/').slice(1).map(segment => (/^\d+$/.test(segment) ? Number(segment) : segment)),
-        a.path.split('/').slice(1).map(segment => (/^\d+$/.test(segment) ? Number(segment) : segment)),
-      );
-    }
-    if (a.op === 'remove') return -1;
-    if (b.op === 'remove') return 1;
-    return 0;
-  });
+  // Array children are visited in increasing index order. Only tail elements
+  // are added/removed, so reverse the removals and keep additions in order.
+  return [...removals.reverse(), ...ops];
 };

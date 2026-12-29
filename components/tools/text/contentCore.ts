@@ -1,3 +1,4 @@
+import { isLosslessNumber } from 'lossless-json';
 export const splitIdentifierWords = (value: string): string[] => value
   .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
   .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
@@ -105,7 +106,7 @@ export const assertJsonBudget = (value: unknown, maxNodes = 10000): void => {
   while (pending.length) {
     const item = pending.pop()!;
     if (++count > maxNodes || item.depth > 100) throw new Error('JSON limit: 10,000 values and 100 nesting levels');
-    if (item.value && typeof item.value === 'object') {
+    if (item.value && typeof item.value === 'object' && !isLosslessNumber(item.value)) {
       for (const child of Object.values(item.value)) pending.push({ value: child, depth: item.depth + 1 });
     }
   }

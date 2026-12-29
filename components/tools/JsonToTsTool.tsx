@@ -1,4 +1,5 @@
 import { translateUi as tr, useLocaleRender } from '../../src/i18n/render';
+import { parseNativeJson } from './data/jsonText';
 import { generateJsonCode } from './data/jsonCode';
 import { useDraftState } from './shared/useDraftState';
 import React, { useState } from 'react';
@@ -26,17 +27,10 @@ export const JsonToTsTool: React.FC = () => {
     setOutput('');
 
     try {
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(input);
-      } catch (e) {
-        throw new Error("Invalid JSON: " + (e as Error).message);
-      }
-
       if (input.length > 1_000_000) throw new Error('JSON code input limit: 1 MB');
+      const parsed = parseNativeJson(input);
       setOutput(generateJsonCode(parsed, language, typeName));
     } catch (e) {
-      console.error(e);
       setError((e as Error).message || "Conversion failed");
     }
   };

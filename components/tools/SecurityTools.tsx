@@ -1,3 +1,4 @@
+import { formatJson } from './data/jsonLayout';
 import { useCopyToClipboard } from './shared/useCopyToClipboard';
 import { runtimeAsset } from './shared/runtimeAssets';
 import { useDraftState } from './shared/useDraftState';
@@ -173,7 +174,7 @@ export const JwtTool: React.FC = () => {
         const json = decodeURIComponent(atob(base64).split('').map(c => {
             return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
         }).join(''));
-        return JSON.stringify(JSON.parse(json), null, 2);
+        return formatJson(json, 2);
       };
 
       setHeaderInput(decode(parts[0]));

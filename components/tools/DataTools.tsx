@@ -1,3 +1,4 @@
+import { parseExactJson, stringifyExactJson } from './data/jsonText';
 import { findByteHighlights } from './encoding/binarySearchCore';
 import { translateUi as tr, useLocaleRender } from '../../src/i18n/render';
 import { assertJsonBudget, collapseSqlWhitespace } from './text/contentCore';
@@ -16,7 +17,6 @@ import { ContentEditor, ContentToolbar, ContentOptions } from './shared/ContentW
 import { FieldLabel, Select } from '../ui/ToolUi';
 import {
   buildDiff,
-  countDiffs,
   deleteValueAtPath,
   generateJsonPatch,
   previewValue,
@@ -132,74 +132,40 @@ export const JsonDiffTool: React.FC = () => {
 
   const result = useMemo(() => {
     try {
-      if (!left.trim() || !right.trim()) return { diff: null, counts: null, leftJson: null, rightJson: null, error: '' };
+      if (!left.trim() || !right.trim()) return { diff: null, error: '' };
       if (left.length + right.length > 2_000_000) throw new Error('JSON diff input limit: 2 MB');
-      const leftJson = JSON.parse(left);
-      const rightJson = JSON.parse(right);
-      assertJsonBudget(leftJson); assertJsonBudget(rightJson);
+      const leftJson = parseExactJson(left);
+      const rightJson = parseExactJson(right);
+      assertJsonBudget(leftJson);
+      assertJsonBudget(rightJson);
       const diff = buildDiff(leftJson, rightJson);
-      return { diff, counts: countDiffs(diff), leftJson, rightJson, error: '' };
+      const patch = generateJsonPatch(diff);
+      return { diff, count: patch.length, patch: stringifyExactJson(patch, 2), error: '' };
     } catch (error) {
-      return { diff: null, counts: null, leftJson: null, rightJson: null, error: (error as Error).message };
+      return { diff: null, error: (error as Error).message };
     }
   }, [left, right]);
 
-  const handleMergeLeft = useCallback((node: DiffNode) => {
+  const merge = useCallback((node: DiffNode, intoLeft: boolean) => {
+    if (!result.diff) return;
+    const original = intoLeft ? result.diff.left : result.diff.right;
+    const incoming = intoLeft ? node.right : node.left;
+    if (original === undefined) return;
     try {
-      const leftJson = JSON.parse(left);
-      const pathSegments = node.path;
-
-      let newLeft = leftJson;
-      if (node.kind === 'added') {
-        newLeft = setValueAtPath(leftJson, pathSegments, node.right);
-      } else if (node.kind === 'removed') {
-        newLeft = deleteValueAtPath(leftJson, pathSegments);
-      } else if (node.kind === 'changed') {
-        newLeft = setValueAtPath(leftJson, pathSegments, node.right);
-      }
-
+      const merged = incoming === undefined
+        ? deleteValueAtPath(original, node.path)
+        : setValueAtPath(original, node.path, incoming);
       setBeforeMerge({ left, right });
-      setLeft(JSON.stringify(newLeft, null, 2));
-    } catch (e) {
-      notifyToast({ title: '合并至左侧失败', description: (e as Error).message, tone: 'error' });
+      (intoLeft ? setLeft : setRight)(stringifyExactJson(merged, 2));
+    } catch (error) {
+      notifyToast({ title: (error as Error).message, tone: 'error' });
     }
-  }, [left, right, setLeft]);
+  }, [result.diff, left, right, setLeft, setRight]);
 
-  const handleMergeRight = useCallback((node: DiffNode) => {
-    try {
-      const rightJson = JSON.parse(right);
-      const pathSegments = node.path;
-
-      let newRight = rightJson;
-      if (node.kind === 'added') {
-        newRight = deleteValueAtPath(rightJson, pathSegments);
-      } else if (node.kind === 'removed') {
-        newRight = setValueAtPath(rightJson, pathSegments, node.left);
-      } else if (node.kind === 'changed') {
-        newRight = setValueAtPath(rightJson, pathSegments, node.left);
-      }
-
-      setBeforeMerge({ left, right });
-      setRight(JSON.stringify(newRight, null, 2));
-    } catch (e) {
-      notifyToast({ title: '合并至右侧失败', description: (e as Error).message, tone: 'error' });
-    }
-  }, [left, right, setRight]);
-
-  const jsonPatchText = useMemo(() => {
-    if (!result.diff) return '[]';
-    try {
-      const ops = generateJsonPatch(result.diff);
-      return JSON.stringify(ops, null, 2);
-    } catch (e) {
-      return `[计算 JSON Patch 失败: ${(e as Error).message}]`;
-    }
-  }, [result.diff]);
-
-  const contextValue = useMemo(() => ({
-    onMergeLeft: handleMergeLeft,
-    onMergeRight: handleMergeRight
-  }), [handleMergeLeft, handleMergeRight]);
+  const contextValue = useMemo<JsonDiffContextProps>(() => ({
+    onMergeLeft: node => merge(node, true),
+    onMergeRight: node => merge(node, false),
+  }), [merge]);
 
   return <Card className="flex h-full min-h-0 flex-col"><CardContent className="min-h-0 flex-1 space-y-4 overflow-auto">
     <ContentToolbar onSample={() => { setLeft(sampleLeft); setRight(sampleRight); setBeforeMerge(null); }} onClear={() => { setLeft(''); setRight(''); setBeforeMerge(null); }} status="实时结构比较">
@@ -209,8 +175,8 @@ export const JsonDiffTool: React.FC = () => {
     </ContentToolbar>
     <div className="grid gap-4 lg:grid-cols-2"><ContentEditor label={tr("原始 JSON · 左侧")} value={left} onChange={value => { setLeft(value); setBeforeMerge(null); }} placeholder={tr("粘贴原始 JSON，键顺序和空白不影响比较。")} /><ContentEditor label={tr("修改 JSON · 右侧")} value={right} onChange={value => { setRight(value); setBeforeMerge(null); }} placeholder={tr("粘贴修改后的 JSON。")} /></div>
     {result.error && <p role="alert" className="status-error p-3 text-sm">{tr("JSON 解析失败：")}{result.error}</p>}
-    <div className="tool-panel space-y-3 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">{tr("结构化差异")}</h3>{result.diff && <span className="text-xs text-slate-500">{generateJsonPatch(result.diff).length}{tr("处变更")}</span>}</div><JsonDiffContext.Provider value={contextValue}>{result.diff ? result.diff.kind === 'same' && hideSame ? <p className="py-8 text-center text-sm text-primary-700">{tr("两个 JSON 内容相同。")}</p> : <DiffTree node={result.diff} hideSame={hideSame} /> : <p className="py-8 text-center text-sm text-slate-400">{tr("载入两份 JSON 后查看差异；每个节点可合并到任一侧。")}</p>}</JsonDiffContext.Provider></div>
-    <details className="tool-panel p-4"><summary className="cursor-pointer text-sm font-medium">{tr("导出 JSON Patch · 左侧 → 右侧")}</summary><div className="mt-3 flex justify-end"><Button size="sm" variant="secondary" disabled={!result.diff} onClick={() => patchCopy.copy(jsonPatchText)}>{patchCopy.copied ? tr('已复制') : tr('复制 Patch')}</Button></div><pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap font-mono text-xs">{result.diff ? jsonPatchText : '先载入有效的 JSON'}</pre></details>
+    <div className="tool-panel space-y-3 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">{tr("结构化差异")}</h3>{result.diff && <span className="text-xs text-slate-500">{result.count}{tr("处变更")}</span>}</div><JsonDiffContext.Provider value={contextValue}>{result.diff ? result.diff.kind === 'same' && hideSame ? <p className="py-8 text-center text-sm text-primary-700">{tr("两个 JSON 内容相同。")}</p> : <DiffTree node={result.diff} hideSame={hideSame} /> : <p className="py-8 text-center text-sm text-slate-400">{tr("载入两份 JSON 后查看差异；每个节点可合并到任一侧。")}</p>}</JsonDiffContext.Provider></div>
+    <details className="tool-panel p-4"><summary className="cursor-pointer text-sm font-medium">{tr("导出 JSON Patch · 左侧 → 右侧")}</summary><div className="mt-3 flex justify-end"><Button size="sm" variant="secondary" disabled={!result.diff} onClick={() => result.diff && patchCopy.copy(result.patch)}>{patchCopy.copied ? tr('已复制') : tr('复制 Patch')}</Button></div><pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap font-mono text-xs">{result.diff ? result.patch : tr('先载入有效的 JSON')}</pre></details>
   </CardContent></Card>;
 };
 
