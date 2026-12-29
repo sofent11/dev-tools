@@ -1,4 +1,12 @@
 export const MEDIA_UX_MESSAGES: Record<string, string> = {
+  '动画需要 1 至 500 帧，请截取较短片段后重试。': 'Animations must contain 1 to 500 frames. Try a shorter clip.',
+  '动画画布尺寸无效或单帧超过像素上限。': 'Invalid canvas dimensions or frame pixel limit exceeded.',
+  '累计帧像素过大，请降低分辨率或截取较短片段。': 'Total frame pixels exceed the limit. Reduce the resolution or shorten the clip.',
+  'Lottie 帧范围或帧率无效。': 'Invalid Lottie frame range or frame rate.',
+  'GIF 帧区域超出画布。': 'A GIF frame extends beyond the canvas.',
+  '正在读取动画文件…': 'Reading animation…',
+  'ZIP 导出前的 PNG 总大小不能超过 128 MB。': 'PNG files must total 128 MB or less before ZIP export.',
+  '文件最大 64 MB，最多 500 帧，单帧最多 16,777,216 像素，累计最多 1.6 亿像素。打包前 PNG 总计最多 128 MB。': 'Limits are 64 MB per file, 500 frames, 16,777,216 pixels per frame, 160 million pixels overall and 128 MB of PNG files before zipping.',
   '最多': 'Up to',
   '文字首饰定制': 'Text jewelry designer',
   '小学几何练习': 'Elementary geometry practice',

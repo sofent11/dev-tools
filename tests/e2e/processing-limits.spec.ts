@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import JSZip from 'jszip';
 import { expect, test, type Locator } from '@playwright/test';
 
 // Dispatch one paste-sized change. Playwright's insertText takes a separate
@@ -48,4 +50,50 @@ test('a pending diff can be cancelled, retried and replaced without stale comple
   await expect(page.locator('main')).toContainText(/删除\s*1\s*行/);
   await page.getByLabel('修改后文本', { exact: true }).fill('old');
   await expect(page.getByText(/两份文本内容相同/)).toBeVisible();
+});
+
+test('Lottie rejects excessive metadata before loading its engine and preserves a usable previous export', async ({ page }) => {
+  const fetched: string[] = [];
+  page.on('request', request => {
+    if (request.url().includes('lottie.min.js')) fetched.push(request.url());
+  });
+  await page.goto('/tools/image-media-studio#animation-frame');
+  const input = page.locator('input[type=file]').first();
+  const upload = (op: number, w = 16, h = 12) => input.setInputFiles({
+    name: 'frames-' + op + '.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({
+      v: '5.10.0', w, h, ip: 0, op, fr: 20, assets: [], layers: [
+        { ty: 1, ind: 1, st: 0, ip: 0, op, sw: 16, sh: 12, sc: '#ff0000',
+          ks: { o: { k: 100 }, r: { k: 0 }, p: { k: [0, 0, 0] }, a: { k: [0, 0, 0] }, s: { k: [100, 100, 100] } } },
+      ],
+    })),
+  });
+  await upload(501);
+  await expect(page.getByRole('alert')).toContainText('500 帧');
+  await expect(page.getByText(/FRAME 1 \//)).toHaveCount(0);
+  expect(fetched).toHaveLength(0);
+
+  await upload(2);
+  await expect(page.getByText('FRAME 1 / 2')).toBeVisible();
+  expect(fetched.length).toBeGreaterThan(0);
+  const preview = page.locator('main canvas:visible').first();
+  await expect.poll(() => preview.evaluate(el => {
+    const canvas = el as HTMLCanvasElement;
+    return [canvas.width, canvas.height, ...canvas.getContext('2d')!.getImageData(4, 4, 1, 1).data];
+  })).toEqual([16, 12, 255, 0, 0, 255]);
+  await upload(500, 1000, 1000);
+  await expect(page.getByRole('alert')).toContainText('累计帧像素');
+  await expect(page.getByText('FRAME 1 / 2')).toBeVisible();
+
+  const download = async (name: string) => {
+    const pending = page.waitForEvent('download');
+    await page.getByRole('button', { name, exact: true }).click();
+    return readFile(await (await pending).path(), { encoding: null });
+  };
+  const png = await download('下载单帧 PNG');
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([16, 12]);
+  const zip = await JSZip.loadAsync(await download('打包 ZIP 下载'));
+  const entries = Object.values(zip.files);
+  expect(entries).toHaveLength(2);
+  for (const entry of entries) expect(await entry.async('nodebuffer')).toEqual(png);
 });

@@ -1,3 +1,9 @@
+import type { AnimationItem, LottiePlayer } from 'lottie-web';
+import type { ParsedFrame } from 'gifuct-js';
+import {
+  checkFrameBudget, checkLottieBudget, planGif,
+  MAX_DECODED_FRAMES, MAX_FRAME_PIXELS, MAX_TOTAL_PIXELS, MAX_ZIP_BYTES,
+} from './images/animationBudget';
 import { runtimeAsset } from './shared/runtimeAssets';
 import { translateUi as tr, useLocaleRender } from '../../src/i18n/render';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
@@ -45,10 +51,6 @@ interface FrameBatchState {
   total: number;
 }
 
-const MAX_DECODED_FRAMES = 500;
-const MAX_FRAME_PIXELS = 4096 * 4096;
-const MAX_TOTAL_PIXELS = 160_000_000;
-
 interface ImageDecoderConstructor {
   new(init: { data: ArrayBuffer; type: string }): {
     tracks?: { ready?: Promise<void>; selectedTrack?: { frameCount?: number } };
@@ -61,6 +63,7 @@ interface ImageDecoderConstructor {
 declare global {
   interface Window {
     ImageDecoder?: ImageDecoderConstructor;
+    lottie?: LottiePlayer;
   }
 }
 
@@ -144,10 +147,8 @@ export const AnimationFrameExtractor: React.FC = () => {
   const exportAbortControllerRef = useRef<AbortController | null>(null);
   const objectUrlsRef = useRef<string[]>([]);
   const previewRequestRef = useRef(0);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const lottieAnimRef = useRef<any>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const playIntervalRef = useRef<any>(null);
+  const lottieAnimRef = useRef<AnimationItem | null>(null);
+  const playIntervalRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Global Scratchpad Store
   const stashItem = useScratchpadStore(state => state.addItemAsync);
@@ -208,14 +209,12 @@ export const AnimationFrameExtractor: React.FC = () => {
 
   const cleanUpPlayer = () => {
     previewRequestRef.current += 1;
-    abortControllerRef.current?.abort();
     exportAbortControllerRef.current?.abort();
-    abortControllerRef.current = null;
     exportAbortControllerRef.current = null;
     setIsPlaying(false);
     if (playIntervalRef.current) {
       clearInterval(playIntervalRef.current);
-      playIntervalRef.current = null;
+      playIntervalRef.current = undefined;
     }
     if (lottieAnimRef.current) {
       lottieAnimRef.current.destroy();
@@ -301,12 +300,12 @@ export const AnimationFrameExtractor: React.FC = () => {
           throw err;
         }
         try {
-          if (image.displayWidth * image.displayHeight > MAX_FRAME_PIXELS) throw new Error('单帧超过像素上限，请缩小后重试。');
+          checkFrameBudget(image.displayWidth, image.displayHeight, 1);
+          totalPixels += image.displayWidth * image.displayHeight;
+          if (totalPixels > MAX_TOTAL_PIXELS) throw new Error('累计帧像素过大，请降低分辨率或截取较短片段。');
           const canvas = document.createElement('canvas');
           canvas.width = image.displayWidth;
           canvas.height = image.displayHeight;
-          totalPixels += canvas.width * canvas.height;
-          if (totalPixels > MAX_TOTAL_PIXELS) throw new Error('累计帧像素过大，已停止解析以保护浏览器内存。');
           const ctx = canvas.getContext('2d');
           if (!ctx) throw new Error('当前浏览器无法创建 Canvas。');
           ctx.drawImage(image, 0, 0);
@@ -342,51 +341,75 @@ export const AnimationFrameExtractor: React.FC = () => {
     if (!uploadedFile || isExtracting || frameBatch) return;
     if (!uploadedFile.size || uploadedFile.size > 64 * 1024 * 1024) { setExtractError('动画文件不能为空，大小不能超过 64 MB。'); return; }
 
-    cleanUpPlayer();
-    setFile(uploadedFile);
+    abortControllerRef.current?.abort();
+    setIsPlaying(false);
     setIsExtracting(true);
+    setStatus('正在读取动画文件…');
     setExtractError('');
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
 
     const ext = uploadedFile.name.split('.').pop()?.toLowerCase();
+    // Keep the last successful player until the replacement is ready.
+    const accept = (type: NonNullable<typeof fileType>) => {
+      cleanUpPlayer();
+      setFile(uploadedFile);
+      setFileType(type);
+    };
+
     if (ext === 'json') {
-      setFileType('lottie');
+      const container = document.createElement('div');
+      let candidate: AnimationItem | undefined;
       try {
+        const lottieJson = JSON.parse(await uploadedFile.text());
+        if (abortController.signal.aborted) return;
+        checkLottieBudget(lottieJson);
         await initDependencies('lottie');
-        if (abortController.signal.aborted) return;
-        const text = await uploadedFile.text();
-        if (abortController.signal.aborted) return;
-        const lottieJson = JSON.parse(text);
-        const frameCount = Math.ceil(Number(lottieJson.op) - Number(lottieJson.ip));
-        if (!Number.isFinite(frameCount) || frameCount < 1 || frameCount > MAX_DECODED_FRAMES || !Number.isFinite(lottieJson.fr) || lottieJson.fr <= 0) throw new Error('Lottie 帧数或帧率无效，最多支持 500 帧。');
-        if (!Number.isFinite(lottieJson.w) || !Number.isFinite(lottieJson.h) || lottieJson.w <= 0 || lottieJson.h <= 0 || lottieJson.w * lottieJson.h > MAX_FRAME_PIXELS) throw new Error('Lottie 画布尺寸无效或超过像素上限。');
-        if (!containerRef.current) return;
-        containerRef.current.innerHTML = '';
-        const lottieContainer = document.createElement('div');
-        lottieContainer.style.width = '512px'; lottieContainer.style.height = '512px'; lottieContainer.style.display = 'none';
-        containerRef.current.appendChild(lottieContainer);
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const anim = (window as any).lottie.loadAnimation({ container: lottieContainer, renderer: 'canvas', loop: false, autoplay: false, animationData: lottieJson });
-        lottieAnimRef.current = anim;
+        if (abortController.signal.aborted || !containerRef.current) return;
+        // Lottie reads the wrapper's layout size before its first draw. A late
+        // canvas resize resets the browser's fill/stroke state under the renderer.
+        container.style.width = lottieJson.w + 'px';
+        container.style.height = lottieJson.h + 'px';
+        containerRef.current.appendChild(container);
+        const { lottie } = window;
+        if (!lottie) throw new Error('Lottie runtime failed to initialize');
+        const anim = lottie.loadAnimation({
+          container, renderer: 'canvas', loop: false, autoplay: false, animationData: lottieJson,
+          rendererSettings: { dpr: 1 },
+        });
+        candidate = anim;
         await new Promise<void>((resolve, reject) => {
           const cleanup = () => { clearTimeout(timer); abortController.signal.removeEventListener('abort', abort); anim.removeEventListener('DOMLoaded', ready); anim.removeEventListener('data_failed', failed); };
           const ready = () => { cleanup(); resolve(); };
           const failed = () => { cleanup(); reject(new Error('Lottie 渲染失败，请检查动画和素材。')); };
-          const abort = () => { cleanup(); anim.destroy(); reject(new DOMException('用户已取消解析', 'AbortError')); };
+          const abort = () => { cleanup(); reject(new DOMException('用户已取消解析', 'AbortError')); };
           const timer = window.setTimeout(() => { cleanup(); reject(new Error('Lottie 初始化超时，请检查动画素材后重试。')); }, 15000);
           anim.addEventListener('DOMLoaded', ready); anim.addEventListener('data_failed', failed); abortController.signal.addEventListener('abort', abort, { once: true });
         });
-        if (abortController.signal.aborted || abortControllerRef.current !== abortController) return;
-        setTotalFrames(Math.ceil(anim.totalFrames)); setFps(anim.frameRate || 30);
-        setTimeout(() => { if (abortController.signal.aborted || abortControllerRef.current !== abortController) return; renderLottieFrame(0); setIsExtracting(false); setStatus('Lottie 动画加载就绪'); }, 100);
+        if (abortController.signal.aborted || abortControllerRef.current !== abortController || !containerRef.current) return;
+        checkFrameBudget(lottieJson.w, lottieJson.h, Math.ceil(anim.totalFrames));
+        const canvas = container.querySelector('canvas');
+        if (!canvas || canvas.width !== lottieJson.w || canvas.height !== lottieJson.h) {
+          throw new Error('Lottie canvas does not match the source dimensions');
+        }
+        accept('lottie');
+        containerRef.current.replaceChildren(container);
+        lottieAnimRef.current = anim;
+        setTotalFrames(Math.ceil(anim.totalFrames));
+        setFps(anim.frameRate);
+        setIsExtracting(false);
+        setStatus('Lottie 动画解析完成');
       } catch (err) {
         if (abortController.signal.aborted || abortControllerRef.current !== abortController) return;
-        lottieAnimRef.current?.destroy(); lottieAnimRef.current = null;
-        setExtractError((err as Error).message); setStatus('解析 Lottie 格式失败: ' + (err as Error).message); setIsExtracting(false);
+        setExtractError((err as Error).message);
+        setIsExtracting(false);
+      } finally {
+        if (!candidate || candidate !== lottieAnimRef.current) {
+          candidate?.destroy();
+          container.remove();
+        }
       }
     } else if (ext === 'gif') {
-      setFileType('gif');
       const parsedFrames: FrameData[] = [];
       try {
         await initDependencies('gif');
@@ -395,35 +418,21 @@ export const AnimationFrameExtractor: React.FC = () => {
         if (!api) throw new Error('GIF runtime failed to initialize');
         if (abortController.signal.aborted) return;
         const gif = api.parseGIF(arrayBuffer);
-        if (gif.frames.length > MAX_DECODED_FRAMES + 1 || gif.lsd.width * gif.lsd.height > MAX_FRAME_PIXELS) throw new Error('GIF exceeds frame or pixel budget');
-        if (gif.frames.length * gif.lsd.width * gif.lsd.height > MAX_TOTAL_PIXELS) throw new Error('GIF exceeds the total pixel budget');
-        const rawFrames = api.decompressFrames(gif, true);
-
-        if (!rawFrames || rawFrames.length === 0) {
-          throw new Error('GIF 文件中未检测到有效帧');
-        }
-
-        if (rawFrames.length > MAX_DECODED_FRAMES) {
-          throw new Error(`检测到 ${rawFrames.length} 帧，超过当前安全上限 ${MAX_DECODED_FRAMES} 帧。`);
-        }
+        const images = planGif(gif);
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d')!;
-        let totalPixels = 0;
 
         // Composite frame patches on the logical screen, honoring GIF disposal modes.
         canvas.width = gif.lsd.width;
         canvas.height = gif.lsd.height;
-        if (canvas.width * canvas.height > MAX_FRAME_PIXELS) throw new Error('GIF frame exceeds pixel budget');
-        let previous: (typeof rawFrames)[number] | undefined;
+        let previous: Pick<ParsedFrame, 'disposalType' | 'dims'> | undefined;
         let restore: ImageData | undefined;
-        for (let i = 0; i < rawFrames.length; i++) {
+        for (let i = 0; i < images.length; i++) {
           if (abortController.signal.aborted) throw new DOMException('用户已取消解析', 'AbortError');
           if (previous?.disposalType === 2) ctx.clearRect(previous.dims.left, previous.dims.top, previous.dims.width, previous.dims.height);
           else if (previous?.disposalType === 3 && restore) ctx.putImageData(restore, 0, 0);
-          const rawFrame = rawFrames[i];
+          const rawFrame = api.decompressFrame(images[i], gif.gct, true);
           restore = rawFrame.disposalType === 3 ? ctx.getImageData(0, 0, canvas.width, canvas.height) : undefined;
-          totalPixels += canvas.width * canvas.height;
-          if (totalPixels > MAX_TOTAL_PIXELS) throw new Error('GIF exceeds the total pixel budget');
           const patch = document.createElement('canvas');
           patch.width = rawFrame.dims.width; patch.height = rawFrame.dims.height;
           const patchContext = patch.getContext('2d');
@@ -433,24 +442,17 @@ export const AnimationFrameExtractor: React.FC = () => {
           patchContext.putImageData(pixels, 0, 0);
           ctx.drawImage(patch, rawFrame.dims.left, rawFrame.dims.top);
           parsedFrames.push(await createFrameData(i, canvas, rawFrame.delay || 100));
-          previous = rawFrame;
+          previous = { dims: rawFrame.dims, disposalType: rawFrame.disposalType };
         }
 
         if (abortController.signal.aborted || abortControllerRef.current !== abortController) { parsedFrames.forEach(frame => URL.revokeObjectURL(frame.objectUrl)); return; }
+        accept('gif');
         setDecodedFrames(parsedFrames);
         setTotalFrames(parsedFrames.length);
         const avgDelay = parsedFrames.reduce((sum, frame) => sum + frame.delayMs, 0) / parsedFrames.length || 100;
-        setFps(Math.round(1000 / avgDelay));
-        setCurrentFrame(0);
-        
-        // Draw first frame
-        setTimeout(() => {
-          if (abortController.signal.aborted || abortControllerRef.current !== abortController) return;
-          renderGifFrame(0, parsedFrames);
-          setIsExtracting(false);
-          setStatus('GIF 动图帧解析完成');
-        }, 100);
-
+        setFps(Math.max(1, Math.round(1000 / avgDelay)));
+        setIsExtracting(false);
+        setStatus('GIF 动图帧解析完成');
       } catch (err) {
         parsedFrames.forEach(frame => URL.revokeObjectURL(frame.objectUrl));
         if (abortController.signal.aborted || abortControllerRef.current !== abortController) return;
@@ -461,23 +463,18 @@ export const AnimationFrameExtractor: React.FC = () => {
       }
     } else if (ext === 'webp' || ext === 'png' || ext === 'apng') {
       const mimeType = ext === 'webp' ? 'image/webp' : 'image/png';
-      setFileType(ext === 'webp' ? 'webp' : 'apng');
       try {
         setStatus(`正在通过 WebCodecs 解码 ${ext === 'webp' ? 'animated WebP' : 'APNG'}...`);
         const parsedFrames = await decodeAnimatedImageFrames(uploadedFile, mimeType, abortController.signal);
         if (parsedFrames.length === 0) throw new Error('未检测到有效动画帧。');
         if (abortController.signal.aborted || abortControllerRef.current !== abortController) { parsedFrames.forEach(frame => URL.revokeObjectURL(frame.objectUrl)); return; }
+        accept(ext === 'webp' ? 'webp' : 'apng');
         setDecodedFrames(parsedFrames);
         setTotalFrames(parsedFrames.length);
         const avgDelay = parsedFrames.reduce((sum, frame) => sum + frame.delayMs, 0) / parsedFrames.length || 100;
         setFps(Math.max(1, Math.round(1000 / avgDelay)));
-        setCurrentFrame(0);
-        setTimeout(() => {
-          if (abortController.signal.aborted || abortControllerRef.current !== abortController) return;
-          renderGifFrame(0, parsedFrames);
-          setIsExtracting(false);
-          setStatus(`${ext === 'webp' ? 'WebP' : 'APNG'} 动画帧解析完成`);
-        }, 100);
+        setIsExtracting(false);
+        setStatus(ext === 'webp' ? 'WebP 动画帧解析完成' : 'APNG 动画帧解析完成');
       } catch (err) {
         if (abortController.signal.aborted || abortControllerRef.current !== abortController) return;
         const message = (err as Error).message;
@@ -534,17 +531,18 @@ export const AnimationFrameExtractor: React.FC = () => {
     img.src = frame.objectUrl || frame.dataUrl || '';
   }, [frames]);
 
+  // The preview canvas mounts after parsing and remounts after batch exports.
+  useEffect(() => {
+    if (isExtracting || !totalFrames) return;
+    if (fileType === 'lottie') renderLottieFrame(currentFrame);
+    else renderGifFrame(currentFrame);
+  }, [isExtracting, totalFrames, currentFrame, fileType, renderGifFrame, renderLottieFrame]);
+
   // Handle Scrub slider events
   const handleScrubChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (isExtracting) return;
     const frameNum = parseInt(e.target.value, 10);
     setCurrentFrame(frameNum);
-    
-    if (fileType === 'lottie') {
-      renderLottieFrame(frameNum);
-    } else {
-      renderGifFrame(frameNum);
-    }
   };
 
   // Use each raster frame's duration; Lottie uses its declared frame rate.
@@ -554,21 +552,22 @@ export const AnimationFrameExtractor: React.FC = () => {
     playIntervalRef.current = setTimeout(() => {
       const next = currentFrame >= totalFrames - 1 ? 0 : currentFrame + 1;
       setCurrentFrame(next);
-      if (fileType === 'lottie') renderLottieFrame(next); else renderGifFrame(next);
     }, Math.max(16, delay));
-    return () => { clearTimeout(playIntervalRef.current); playIntervalRef.current = null; };
-  }, [isPlaying, totalFrames, currentFrame, fps, fileType, frames, renderLottieFrame, renderGifFrame]);
+    return () => { clearTimeout(playIntervalRef.current); playIntervalRef.current = undefined; };
+  }, [isPlaying, totalFrames, currentFrame, fps, fileType, frames]);
 
   // Single Frame export / stashing to Global Scratchpad drawer
-  const getSelectedFrameBlob = async () => {
+  const frameBlob = async (index: number) => {
     if (fileType !== 'lottie') {
-      const frame = frames[currentFrame];
+      const frame = frames[index];
       if (!frame) throw new Error('帧数据缺失');
       return getFrameBlob(frame);
     }
-    if (!previewCanvasRef.current) throw new Error('帧数据缺失');
-    renderLottieFrame(currentFrame);
-    const blob = await canvasToBlob(previewCanvasRef.current);
+    const canvas = containerRef.current?.querySelector('canvas');
+    const anim = lottieAnimRef.current;
+    if (!canvas || !anim) throw new Error('帧数据缺失');
+    anim.goToAndStop(index, true);
+    const blob = await canvasToBlob(canvas);
     if (!blob) throw new Error('帧图像导出失败。');
     return blob;
   };
@@ -576,7 +575,7 @@ export const AnimationFrameExtractor: React.FC = () => {
   const handleStashFrame = async () => {
     if (!file || isExtracting) return;
     try {
-      const blob = await getSelectedFrameBlob();
+      const blob = await frameBlob(currentFrame);
       const baseName = sanitizeArchiveFileName(file.name.replace(/\.[^.]+$/, ''));
       await stashItem(`${baseName}_frame_${String(currentFrame + 1).padStart(3, '0')}.png`, blob, 'image', 'image/png');
       setStashedIndex(currentFrame); setTimeout(() => setStashedIndex(null), 1500);
@@ -592,44 +591,16 @@ export const AnimationFrameExtractor: React.FC = () => {
       const baseName = sanitizeArchiveFileName(file.name.split('.').shift() || 'animation');
 
       await runFrameBatchTask('stashScratchpad', async (signal, update) => {
-        if (fileType === 'gif' || fileType === 'webp' || fileType === 'apng') {
-          for (const frame of frames) {
-            if (signal.aborted) throw new DOMException('用户已取消批量暂存', 'AbortError');
-            const blob = await getFrameBlob(frame);
-            const name = `${baseName}_frame_${String(frame.index + 1).padStart(3, '0')}.png`;
-            await useScratchpadStore.getState().addItemAsync({
-              name,
-              content: blob,
-              type: 'image',
-              mimeType: 'image/png',
-              sourceTool: '动画帧提取器',
-              originAction: 'stash-frame-batch',
-            });
-            update(frame.index + 1, frames.length);
-          }
-        } else if (fileType === 'lottie' && lottieAnimRef.current) {
-          const anim = lottieAnimRef.current;
-          for (let i = 0; i < totalFrames; i++) {
-            if (signal.aborted) throw new DOMException('用户已取消批量暂存', 'AbortError');
-            anim.goToAndStop(i, true);
-            const internalCanvas = containerRef.current?.querySelector('canvas');
-            if (internalCanvas) {
-              const blob = await new Promise<Blob | null>((resolve) => internalCanvas.toBlob(resolve, 'image/png'));
-              if (blob) {
-                const name = `${baseName}_frame_${String(i + 1).padStart(3, '0')}.png`;
-                await useScratchpadStore.getState().addItemAsync({
-                  name,
-                  content: blob,
-                  type: 'image',
-                  mimeType: 'image/png',
-                  sourceTool: '动画帧提取器',
-                  originAction: 'stash-lottie-frame-batch',
-                });
-              }
-            }
-            update(i + 1, totalFrames);
-          }
-          renderLottieFrame(currentFrame);
+        for (let i = 0; i < totalFrames; i++) {
+          signal.throwIfAborted();
+          const blob = await frameBlob(i);
+          signal.throwIfAborted();
+          await stashItem({
+            name: baseName + '_frame_' + String(i + 1).padStart(3, '0') + '.png',
+            content: blob, type: 'image', mimeType: 'image/png', sourceTool: '动画帧提取器',
+            originAction: fileType === 'lottie' ? 'stash-lottie-frame-batch' : 'stash-frame-batch',
+          });
+          update(i + 1, totalFrames);
         }
       });
 
@@ -647,7 +618,7 @@ export const AnimationFrameExtractor: React.FC = () => {
   const handleDownloadFrame = async () => {
     if (!file || isExtracting) return;
     try {
-      const blob = await getSelectedFrameBlob();
+      const blob = await frameBlob(currentFrame);
       const url = URL.createObjectURL(blob); const anchor = document.createElement('a');
       anchor.href = url; anchor.download = `${sanitizeArchiveFileName(file.name.replace(/\.[^.]+$/, ''))}_frame_${String(currentFrame + 1).padStart(3, '0')}.png`; anchor.click(); URL.revokeObjectURL(url);
     } catch (error) { setExtractError((error as Error).message); }
@@ -663,32 +634,16 @@ export const AnimationFrameExtractor: React.FC = () => {
       const baseName = sanitizeArchiveFileName(file.name.split('.').shift() || 'animation');
 
       await runFrameBatchTask('exportZip', async (signal, update) => {
-        if (fileType === 'gif' || fileType === 'webp' || fileType === 'apng') {
-          for (const frame of frames) {
-            if (signal.aborted) throw new DOMException('用户已取消 ZIP 导出', 'AbortError');
-            const blob = await getFrameBlob(frame);
-            const fileName = `${baseName}_frame_${String(frame.index + 1).padStart(3, '0')}.png`;
-            zip.file(fileName, blob);
-            update(frame.index + 1, frames.length);
-          }
-        } else if (fileType === 'lottie' && lottieAnimRef.current) {
-          const anim = lottieAnimRef.current;
-          for (let i = 0; i < totalFrames; i++) {
-            if (signal.aborted) throw new DOMException('用户已取消 ZIP 导出', 'AbortError');
-            anim.goToAndStop(i, true);
-            const internalCanvas = containerRef.current?.querySelector('canvas');
-            if (internalCanvas) {
-              const blob = await new Promise<Blob | null>((resolve) => internalCanvas.toBlob(resolve, 'image/png'));
-              if (blob) {
-                const fileName = `${baseName}_frame_${String(i + 1).padStart(3, '0')}.png`;
-                zip.file(fileName, blob);
-              }
-            }
-            update(i + 1, totalFrames);
-          }
-          renderLottieFrame(currentFrame);
+        let bytes = 0;
+        for (let i = 0; i < totalFrames; i++) {
+          signal.throwIfAborted();
+          const blob = await frameBlob(i);
+          signal.throwIfAborted();
+          bytes += blob.size;
+          if (bytes > MAX_ZIP_BYTES) throw new Error('ZIP 导出前的 PNG 总大小不能超过 128 MB。');
+          zip.file(baseName + '_frame_' + String(i + 1).padStart(3, '0') + '.png', blob);
+          update(i + 1, totalFrames);
         }
-
         const zipBlob = await zip.generateAsync({ type: 'blob' });
         if (signal.aborted) throw new DOMException('用户已取消 ZIP 导出', 'AbortError');
         const url = URL.createObjectURL(zipBlob);
@@ -716,6 +671,8 @@ export const AnimationFrameExtractor: React.FC = () => {
         
         <WorkflowSteps steps={['选择动画', '浏览时间轴', '导出帧']} active={frameBatch ? 2 : totalFrames ? 1 : 0} />
         <FileDropzone accept=".gif,.apng,.png,.webp,.json,image/gif,image/png,image/webp,application/json" fileName={file?.name} disabled={isExtracting || !!frameBatch} onFiles={handleFileChange} title={tr("选择 GIF / APNG / WebP / Lottie 文件")} hint={tr("本地提取动画帧，支持时间轴预览和 ZIP 导出")} />
+
+        <p className="text-xs text-slate-500">{tr("文件最大 64 MB，最多 500 帧，单帧最多 16,777,216 像素，累计最多 1.6 亿像素。打包前 PNG 总计最多 128 MB。")}</p>
 
         {/* Dynamic loading states */}
         {isExtracting && (
@@ -749,7 +706,7 @@ export const AnimationFrameExtractor: React.FC = () => {
         )}
 
         {extractError && !isExtracting && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+          <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
             <div className="font-bold">{tr("动画解析未完成")}</div>
             <p className="mt-1 leading-5">{tr(extractError)}</p>
             <p className="mt-1 leading-5">{tr("如果是 APNG/WebP，请确认浏览器支持 WebCodecs ImageDecoder；大尺寸或超长动画建议先裁剪后再导入。")}</p>
@@ -757,7 +714,7 @@ export const AnimationFrameExtractor: React.FC = () => {
         )}
 
         {/* Offscreen container for Lottie DOM */}
-        <div ref={containerRef} className="hidden" />
+        <div ref={containerRef} aria-hidden="true" className="pointer-events-none invisible fixed left-0 top-0 h-0 w-0 overflow-hidden" />
 
         {file && !isExtracting && totalFrames > 0 && (
           <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-0">
@@ -800,7 +757,6 @@ export const AnimationFrameExtractor: React.FC = () => {
                   <label className="flex items-center gap-2">{tr("跳转到帧")}<input aria-label={tr("跳转到帧")} type="number" min={1} max={totalFrames} className="w-20 rounded border border-slate-200 bg-transparent px-2 py-1 font-mono" value={currentFrame + 1} onChange={event => {
                     const next = Math.max(0, Math.min(totalFrames - 1, Math.round(Number(event.target.value) || 1) - 1));
                     setIsPlaying(false); setCurrentFrame(next);
-                    if (fileType === 'lottie') renderLottieFrame(next); else renderGifFrame(next);
                   }} /></label>
                 </div>
                 {/* Control Panel Buttons */}
@@ -810,8 +766,6 @@ export const AnimationFrameExtractor: React.FC = () => {
                     onClick={() => {
                       const next = currentFrame === 0 ? totalFrames - 1 : currentFrame - 1;
                       setCurrentFrame(next);
-                      if (fileType === 'lottie') renderLottieFrame(next);
-                      else renderGifFrame(next);
                     }}
                     className="p-2 hover:bg-slate-50 dark:hover:bg-slate-850 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-600 dark:text-slate-300 transition-colors"
                     title={tr("前一帧")}
@@ -831,8 +785,6 @@ export const AnimationFrameExtractor: React.FC = () => {
                     onClick={() => {
                       const next = currentFrame === totalFrames - 1 ? 0 : currentFrame + 1;
                       setCurrentFrame(next);
-                      if (fileType === 'lottie') renderLottieFrame(next);
-                      else renderGifFrame(next);
                     }}
                     className="p-2 hover:bg-slate-50 dark:hover:bg-slate-850 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-600 dark:text-slate-300 transition-colors"
                     title={tr("后一帧")}
