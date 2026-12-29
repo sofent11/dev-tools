@@ -24,7 +24,7 @@
 | JSON 转代码 | 含布尔值的订单对象 | 不能精确转为原生数值的 ID | 检查生成的字段类型，精度不足时应拒绝 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L65) |
 | JSON Schema | 最低值 10，输入 20 | 校验期间改成 3 | 旧结论立即失效，重验必须报错 | [浏览器](../tests/e2e/draft-consistency.spec.ts#L85) |
 | XML 工具 | 含属性和命名空间 | 交错同名节点、前导零和混合文本 | 复读节点顺序及文本中的空白 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L36) |
-| YAML ↔ JSON | 含布尔值和字符串的映射 | 高精度小数与非有限值 | 逐字核对小数，拒绝无法保真的转换 | [单元](../components/tools/__tests__/dataFidelity.test.ts#L50) |
+| YAML ↔ JSON | 含布尔值和字符串的映射 | 高精度小数与非有限值 | 逐字核对小数，拒绝无法保真的转换 | [单元](../components/tools/__tests__/dataFidelity.test.ts#L52) |
 | CSV ↔ JSON | 第二行新增列 | 重复列名、嵌套对象 | 按各行字段并集核对表头和单元格 | [浏览器](../tests/e2e/data-fidelity.spec.ts#L39) |
 | JSON 结构化对比 | 对象键新增和修改 | 数组连续删除两个元素 | 独立应用补丁后对照目标 JSON | [单元](../components/tools/__tests__/dataTools.test.ts#L12) |
 

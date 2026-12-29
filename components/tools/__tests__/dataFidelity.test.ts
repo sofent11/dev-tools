@@ -12,6 +12,8 @@ describe('exact JSON text and numeric equality', () => {
     expect(formatJson('[ ]', 2)).toBe('[]');
     expect(() => formatJson('{"a":1,}', 2)).toThrow();
     expect(() => formatJson('['.repeat(102) + '0' + ']'.repeat(102), 2)).toThrow('limit');
+    expect(() => formatJson('['.repeat(101) + ']'.repeat(101))).toThrow('limit');
+    expect(formatJson('['.repeat(100) + ']'.repeat(100))).toHaveLength(200);
   });
 
   it('preserves a large ID in a patch, preview and partial merge without changing other fields', () => {
@@ -57,6 +59,18 @@ describe('YAML numeric fidelity', () => {
 });
 
 describe('CSV field fidelity', () => {
+  it('counts matrix cells and expanded sparse records before constructing output', () => {
+    expect(jsonToCsv('[[1,2],[3]]', ',', 3)).toBe('1,2\n3');
+    expect(() => jsonToCsv('[[1,2],[3]]', ',', 2)).toThrow('单元格');
+    expect(() => jsonToCsv('[{"a":1},{"b":2}]', ',', 3)).toThrow('单元格');
+    expect(() => jsonToCsv('[[]]')).toThrow('字段');
+  });
+  it('distinguishes quoted empty single cells from physical blank lines', () => {
+    const csv = jsonToCsv('[{"title":null},{"title":"a\\nb"},{"title":""}]');
+    expect(csv).toBe('title\n""\n"a\nb"\n""');
+    expect(JSON.parse(csvToJson('\uFEFF' + csv + '\n\n', true))).toEqual([{ title: '' }, { title: 'a\nb' }, { title: '' }]);
+    expect(JSON.parse(csvToJson('""\r\n\r\nx\r\n""', false))).toEqual([[''], ['x'], ['']]);
+  });
   it('unions fields and handles literal prototype keys, decimals, empty cells, zero and false', () => {
     const csv = jsonToCsv('[{"id":9007199254740993},{"id":2,"extra":"a;b","constructor":false},{"extra":null,"__proto__":0}]', ';');
     expect(csv).toBe('id;extra;constructor;__proto__\n9007199254740993;;;\n2;"a;b";false;\n;;;0');

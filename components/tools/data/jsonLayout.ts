@@ -12,13 +12,13 @@ export function formatJson(input: string, indent = 0) {
     if (closing) depth--;
     const emptyContainer = closing && afterOpen;
     if (indent && !emptyContainer && (previous === ',' || closing || afterOpen)) {
-      if (depth > 100 || output.length + depth * indent > 16_000_000) {
-        throw new Error('JSON formatting limit: 100 levels and 16 million output characters');
-      }
       output += '\n' + ' '.repeat(depth * indent);
     }
     output += indent && token === ':' ? ': ' : token;
     if (token === '{' || token === '[') depth++;
+    if (depth > 100 || output.length > 16_000_000) {
+      throw new Error('JSON formatting limit: 100 levels and 16 million output characters');
+    }
     previous = token;
   }
   return output;

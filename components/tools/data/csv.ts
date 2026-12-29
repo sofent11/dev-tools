@@ -10,14 +10,27 @@ const cell = (value: JsonValue | undefined): string => {
   return String(value);
 };
 
-export function jsonToCsv(text: string, delimiter = '') {
+function encodeRows(rows: string[][], delimiter: string) {
+  // A one-field record containing an empty value must not look like a blank line.
+  const quoteEmpty = rows.some(row => row.length === 1 && row[0] === '');
+  return Papa.unparse(rows, {
+    delimiter: delimiter || ',', newline: '\n',
+    quotes: quoteEmpty ? value => value === '' : false,
+  });
+}
+
+export function jsonToCsv(text: string, delimiter = '', maxCells = 1_000_000) {
   const rows = parseExactJson(text);
   if (!Array.isArray(rows) || !rows.length) {
     throw new Error('请提供非空的对象数组或二维数组。');
   }
-  const options = { delimiter: delimiter || ',', newline: '\n' };
+  const checkSize = (size: number) => {
+    if (size > maxCells) throw new Error('CSV 输出最多支持 100 万个单元格。');
+  };
   if (rows.every(Array.isArray)) {
-    return Papa.unparse(rows.map(row => row.map(cell)), options);
+    if (rows.some(row => !row.length)) throw new Error('没有可导出的字段。');
+    checkSize(rows.reduce((count, row) => count + row.length, 0));
+    return encodeRows(rows.map(row => row.map(cell)), delimiter);
   }
   if (!rows.every((row): row is Record<string, JsonValue> =>
     !!row && typeof row === 'object' && !Array.isArray(row) && !isLosslessNumber(row))) {
@@ -28,15 +41,29 @@ export function jsonToCsv(text: string, delimiter = '') {
   // prevents inherited properties (e.g. "constructor") from filling missing cells.
   const fields = Array.from(new Set(rows.flatMap(row => Object.keys(row))));
   if (!fields.length) throw new Error('没有可导出的字段。');
-  if (fields.length * rows.length > 1_000_000) throw new Error('CSV 输出最多支持 100 万个单元格。');
+  checkSize(fields.length * rows.length);
   const data = rows.map(row => fields.map(key => cell(Object.hasOwn(row, key) ? row[key] : undefined)));
-  return Papa.unparse([fields, ...data], options);
+  return encodeRows([fields, ...data], delimiter);
 }
 
 export function csvToJson(text: string, header: boolean, delimiter = '') {
-  const { data, errors } = Papa.parse<string[]>(text, { delimiter, skipEmptyLines: true });
+  const source = text.replace(/^\uFEFF/, '');
+  const { data, errors, meta } = Papa.parse<string[]>(source, { delimiter, skipEmptyLines: true });
   const problem = errors.find(error => error.code !== 'UndetectableDelimiter' || data.some(row => row.length !== 1));
   if (problem) throw new Error(problem.message);
+  if (/(?:^|[\r\n])""(?=[\r\n]|$)/.test(source)) {
+    // Papa's skipEmptyLines also skips "". Use its row cursors to distinguish
+    // explicit empty cells from blank lines, even inside multiline records.
+    data.length = 0;
+    let start = 0;
+    Papa.parse<string[]>(source, {
+      delimiter: meta.delimiter,
+      step: ({ data: row, meta }) => {
+        if (row.length !== 1 || row[0] !== '' || source[start] === '"') data.push(row);
+        start = meta.cursor;
+      },
+    });
+  }
   if (!header || !data.length) return JSON.stringify(data, null, 2);
   const [fields, ...rows] = data;
   if (new Set(fields).size !== fields.length) {
