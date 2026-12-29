@@ -282,7 +282,8 @@ html.dark .ui-button--primary:hover { background: #c1de70; border-color: #c1de70
 .studio-mobile-select { flex: 1; min-width: 0; }
 .studio-mobile-select select { width: 100%; padding: 5px; border: 0; background: transparent; font-size: 12px; color: var(--text-strong); }
 .catalog-page-link { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px 8px 38px; font-size: 12px; color: var(--text-muted); text-decoration: none; }
-.catalog-page-link:hover { color: var(--accent-ink); background: var(--surface-muted); }
+.catalog-page-link[aria-current="page"] { background: var(--selection-surface); color: var(--accent-ink); font-weight: 600; border-radius: 5px; }
+.catalog-page-link:not([aria-current]):hover { color: var(--accent-ink); background: var(--surface-muted); }
 .ui-card-header { padding: 17px 21px; }
 .ui-card-header h2 { white-space: normal; font-size: 21px; }
 .ui-card-content { min-width: 0; }
@@ -321,7 +322,8 @@ html.dark .workflow-notice.is-error { background: #392722; border-color: #704b42
 .workflow-preview { min-height: 220px; overflow: auto; border: 1px solid var(--border-muted); border-radius: 7px; background: repeating-conic-gradient(var(--surface-muted) 0% 25%, var(--surface-panel) 0% 50%) 50% / 18px 18px; }
 @media (max-width: 900px) { .studio-catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 767px) {
-  .workspace-header { min-height: 138px; padding-block: 14px; }
+  .workspace-header { min-height: 98px; padding-block: 14px; }
+  .workspace-heading p { display: none; }
   .workspace-actions { top: 14px; }
   .workspace-heading h1 { font-size: 22px; }
   .workspace-eyebrow { margin-bottom: 11px; }

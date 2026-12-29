@@ -36,7 +36,7 @@ export const ContentEditor: React.FC<{
   const editorId = React.useId();
   return (
     <section className="flex min-w-0 flex-col gap-2">
-      <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
+      <div className="flex min-h-8 shrink-0 flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2"><label htmlFor={editorId} className="text-sm font-semibold text-slate-800">{tr(label)}</label><span className="font-mono text-[11px] text-slate-400">{value.length.toLocaleString()}{tr("字符")}</span></div>
         <div className="flex flex-wrap items-center gap-1">
           {actions}
@@ -44,7 +44,7 @@ export const ContentEditor: React.FC<{
           {onUseResult && <Button size="xs" variant="secondary" onClick={onUseResult} disabled={!value} icon={<ArrowDownToLine className="h-3.5 w-3.5" />}>{tr("继续处理")}</Button>}
         </div>
       </div>
-      {children || <textarea id={editorId} aria-label={tr(label)} value={value} onChange={event => onChange?.(event.target.value)} readOnly={!onChange} placeholder={tr(placeholder)} spellCheck={false} className={`min-h-64 w-full flex-1 resize-y rounded-lg border p-4 font-mono text-sm leading-6 outline-none focus:ring-2 focus:ring-primary-200 ${error ? 'border-red-300' : 'border-slate-200'} ${output ? 'bg-slate-50' : 'bg-white'}`} />}
+      {children || <textarea id={editorId} aria-label={tr(label)} value={value} onChange={event => onChange?.(event.target.value)} readOnly={!onChange} placeholder={tr(placeholder)} spellCheck={false} className={`min-h-48 md:min-h-64 w-full flex-1 resize-y rounded-lg border p-4 font-mono text-sm leading-6 outline-none focus:ring-2 focus:ring-primary-200 ${error ? 'border-red-300' : 'border-slate-200'} ${output ? 'bg-slate-50' : 'bg-white'}`} />}
       {error && <p role="alert" className="status-error rounded-lg px-3 py-2 text-sm">{tr(error)}</p>}
     </section>
   );

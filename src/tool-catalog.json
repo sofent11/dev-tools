@@ -3,6 +3,7 @@
     "studioId": "data-format-studio",
     "id": "json",
     "name": "JSON 格式化",
+    "isDefault": true,
     "description": "美化与压缩",
     "stage": "supported",
     "route": "/tools/data-format-studio#json"
@@ -59,6 +60,7 @@
     "studioId": "repo-dependency-studio",
     "id": "github-repos",
     "name": "GitHub 仓库浏览器",
+    "isDefault": true,
     "description": "用户/组织仓库缓存、筛选与 Release 资产检查",
     "stage": "supported",
     "route": "/tools/repo-dependency-studio#github-repos"
@@ -115,6 +117,7 @@
     "studioId": "sql-database-studio",
     "id": "sql-format",
     "name": "SQL 格式化",
+    "isDefault": true,
     "description": "方言格式化 / 压缩",
     "stage": "supported",
     "route": "/tools/sql-database-studio#sql-format"
@@ -131,6 +134,7 @@
     "studioId": "text-markup-studio",
     "id": "case",
     "name": "大小写转换",
+    "isDefault": true,
     "description": "驼峰/下划线/大写",
     "stage": "supported",
     "route": "/tools/text-markup-studio#case"
@@ -219,6 +223,7 @@
     "studioId": "encoding-binary-studio",
     "id": "base64",
     "name": "Base64 转换",
+    "isDefault": true,
     "description": "文本编码与解码",
     "stage": "supported",
     "route": "/tools/encoding-binary-studio#base64"
@@ -259,6 +264,7 @@
     "studioId": "network-diagnostics-studio",
     "id": "http",
     "name": "HTTP 请求",
+    "isDefault": true,
     "description": "简易 HTTP Client",
     "stage": "supported",
     "route": "/tools/network-diagnostics-studio#http"
@@ -315,6 +321,7 @@
     "studioId": "frontend-style-studio",
     "id": "pxrem",
     "name": "PX/REM 转换",
+    "isDefault": true,
     "description": "CSS 单位计算",
     "stage": "supported",
     "route": "/tools/frontend-style-studio#pxrem"
@@ -371,6 +378,7 @@
     "studioId": "file-document-studio",
     "id": "pdf",
     "name": "PDF 工具箱",
+    "isDefault": true,
     "description": "合并 / 转图片",
     "stage": "supported",
     "route": "/tools/file-document-studio#pdf"
@@ -403,6 +411,7 @@
     "studioId": "image-media-studio",
     "id": "image",
     "name": "图片压缩/转换",
+    "isDefault": true,
     "description": "压缩 / 格式转换",
     "stage": "supported",
     "route": "/tools/image-media-studio#image"
@@ -483,6 +492,7 @@
     "studioId": "security-key-studio",
     "id": "jwt",
     "name": "JWT 解析",
+    "isDefault": true,
     "description": "载荷与时间声明",
     "stage": "supported",
     "route": "/tools/security-key-studio#jwt"
@@ -563,6 +573,7 @@
     "studioId": "generator-utility-studio",
     "id": "uuid",
     "name": "UUID 生成",
+    "isDefault": true,
     "description": "随机 V4 UUIDs",
     "stage": "supported",
     "route": "/tools/generator-utility-studio#uuid"
@@ -611,6 +622,7 @@
     "studioId": "time-ops-studio",
     "id": "unix-time-studio",
     "name": "时间与时区工作室",
+    "isDefault": true,
     "description": "高精度秒级/毫秒时间戳转换、多维世界时钟、Cron 执行预测与日期计算",
     "stage": "supported",
     "route": "/tools/time-ops-studio#unix-time-studio"
@@ -635,6 +647,7 @@
     "studioId": "cad-geometry-studio",
     "id": "jewelry",
     "name": "文字首饰定制",
+    "isDefault": true,
     "description": "文字首饰生成器与 3D PBR 实时预览及 DXF/STL 导出",
     "stage": "experimental",
     "route": "/tools/cad-geometry-studio#jewelry"

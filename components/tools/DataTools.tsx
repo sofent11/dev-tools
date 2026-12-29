@@ -167,7 +167,22 @@ export const JsonDiffTool: React.FC = () => {
     </ContentToolbar>
     <div className="grid gap-4 lg:grid-cols-2"><ContentEditor label={tr("原始 JSON · 左侧")} value={left} onChange={value => { setLeft(value); setBeforeMerge(null); }} placeholder={tr("粘贴原始 JSON，键顺序和空白不影响比较。")} /><ContentEditor label={tr("修改 JSON · 右侧")} value={right} onChange={value => { setRight(value); setBeforeMerge(null); }} placeholder={tr("粘贴修改后的 JSON。")} /></div>
     {result.error && <p role="alert" className="status-error p-3 text-sm">{tr("JSON 解析失败：")}{result.error}</p>}
-    <div className="tool-panel space-y-3 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">{tr("结构化差异")}</h3>{result.diff && <span className="text-xs text-slate-500">{result.count}{tr("处变更")}</span>}</div><JsonDiffContext.Provider value={contextValue}>{result.diff ? result.diff.kind === 'same' && hideSame ? <p className="py-8 text-center text-sm text-primary-700">{tr("两个 JSON 内容相同。")}</p> : <DiffTree node={result.diff} hideSame={hideSame} /> : <p className="py-8 text-center text-sm text-slate-400">{tr("载入两份 JSON 后查看差异；每个节点可合并到任一侧。")}</p>}</JsonDiffContext.Provider></div>
-    <details className="tool-panel p-4"><summary className="cursor-pointer text-sm font-medium">{tr("导出 JSON Patch · 左侧 → 右侧")}</summary><div className="mt-3 flex justify-end"><Button size="sm" variant="secondary" disabled={!result.diff} onClick={() => result.diff && patchCopy.copy(result.patch)}>{patchCopy.copied ? tr('已复制') : tr('复制 Patch')}</Button></div><pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap font-mono text-xs">{result.diff ? result.patch : tr('先载入有效的 JSON')}</pre></details>
+    <section className="tool-panel space-y-3 p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="mr-auto text-sm font-semibold">{tr("结构化差异")}</h3>
+        {result.diff && <span className="text-xs text-slate-500">{result.count}{tr("处变更")}</span>}
+        <Button size="sm" variant="secondary" disabled={!result.diff} onClick={() => result.diff && patchCopy.copy(result.patch)}>{patchCopy.copied ? tr('已复制') : tr('复制 Patch')}</Button>
+      </div>
+      <details>
+        <summary className="cursor-pointer text-sm font-medium">{tr("导出 JSON Patch · 左侧 → 右侧")}</summary>
+        <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap font-mono text-xs">{result.diff ? result.patch : tr('先载入有效的 JSON')}</pre>
+      </details>
+      <JsonDiffContext.Provider value={contextValue}>
+        {result.diff ? result.diff.kind === 'same' && hideSame
+          ? <p className="py-8 text-center text-sm text-primary-700">{tr("两个 JSON 内容相同。")}</p>
+          : <DiffTree node={result.diff} hideSame={hideSame} />
+          : <p className="py-8 text-center text-sm text-slate-400">{tr("载入两份 JSON 后查看差异；每个节点可合并到任一侧。")}</p>}
+      </JsonDiffContext.Provider>
+    </section>
   </CardContent></Card>;
 };

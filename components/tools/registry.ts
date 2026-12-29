@@ -152,10 +152,10 @@ const LEGACY_STUDIOS: Record<string, string> = {
 export const resolveToolRoute = (segment: string | undefined) => {
   if (!segment) return null;
   if (TOOL_IDS.has(segment)) return { studioId: segment, subToolId: undefined };
-  if (LEGACY_STUDIOS[segment]) {
+  if (Object.hasOwn(LEGACY_STUDIOS, segment)) {
     const tab = window.location.hash.slice(1);
     const target = Object.values(LEGACY_TOOL_MAP).find(route => route.subToolId === tab);
     return { studioId: target?.studioId || LEGACY_STUDIOS[segment], subToolId: target?.subToolId };
   }
-  return LEGACY_TOOL_MAP[segment] || null;
+  return Object.hasOwn(LEGACY_TOOL_MAP, segment) ? LEGACY_TOOL_MAP[segment] : null;
 };

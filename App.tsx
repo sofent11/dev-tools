@@ -9,49 +9,10 @@ import { uniqueArchiveName } from './components/tools/shared/archive';
 import { useScratchpadStore, getScratchpadItemContent } from './components/tools/shared/scratchpadStore';
 import { notifyToast, type ToastTone } from './components/tools/shared/notifyToast';
 import { Category, ToolDef } from './types';
-import { TOOLS, TOOL_IDS, resolveToolRoute } from './components/tools/registry';
+import { TOOLS } from './components/tools/registry';
 import { useI18n } from './src/i18n';
 import toolCatalog from './src/tool-catalog.json';
-
-const DEFAULT_TOOL_ID = TOOLS[0].id;
-const TOOL_ROUTE_PREFIX = 'tools';
-
-const getBasePath = () => {
-  const base = import.meta.env.BASE_URL || '/';
-  if (base === '/') return '';
-
-  const withoutTrailingSlash = base.endsWith('/') ? base.slice(0, -1) : base;
-  return withoutTrailingSlash.startsWith('/') ? withoutTrailingSlash : `/${withoutTrailingSlash}`;
-};
-
-const getAppPathname = () => {
-  const basePath = getBasePath();
-  const pathname = window.location.pathname;
-
-  if (basePath && pathname.startsWith(basePath)) {
-    return pathname.slice(basePath.length) || '/';
-  }
-
-  return pathname || '/';
-};
-
-const getToolIdFromLocation = () => {
-  const segments = getAppPathname().split('/').filter(Boolean).map(segment => { try { return decodeURIComponent(segment); } catch { return segment; } });
-  const candidate = segments[0] === TOOL_ROUTE_PREFIX ? segments[1] : segments[0];
-
-  const mapping = resolveToolRoute(candidate);
-  if (mapping) {
-    if (candidate !== mapping.studioId) {
-      const targetPath = `${getBasePath()}/${TOOL_ROUTE_PREFIX}/${mapping.studioId}`;
-      window.history.replaceState(null, '', `${targetPath}${mapping.subToolId ? `#${mapping.subToolId}` : window.location.hash}`);
-    }
-    return mapping.studioId;
-  }
-
-  return candidate && TOOL_IDS.has(candidate) ? candidate : DEFAULT_TOOL_ID;
-};
-
-const getToolPath = (toolId: string) => `${getBasePath()}/${TOOL_ROUTE_PREFIX}/${encodeURIComponent(toolId)}`;
+import { getToolPath, readToolPage, resolvePage, ToolNavigationContext } from './components/tools/shared/toolNavigation';
 
 interface ToastMessage {
   id: string;
@@ -74,7 +35,8 @@ const translateTextForSearch = (
 
 export default function App() {
   const { locale, toggleLocale, t } = useI18n();
-  const [activeToolId, setActiveToolId] = useState<string>(() => getToolIdFromLocation());
+  const [page, setPage] = useState(readToolPage);
+  const activeToolId = page.studioId;
   const [search, setSearch] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => window.innerWidth >= 768);
   const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
@@ -234,12 +196,13 @@ export default function App() {
   const ActiveToolComponent = activeTool.component;
 
   useEffect(() => {
-    const syncToolFromLocation = () => {
-      setActiveToolId(getToolIdFromLocation());
+    const sync = () => setPage(readToolPage());
+    window.addEventListener('popstate', sync);
+    window.addEventListener('hashchange', sync);
+    return () => {
+      window.removeEventListener('popstate', sync);
+      window.removeEventListener('hashchange', sync);
     };
-
-    window.addEventListener('popstate', syncToolFromLocation);
-    return () => window.removeEventListener('popstate', syncToolFromLocation);
   }, []);
 
   useEffect(() => {
@@ -247,15 +210,14 @@ export default function App() {
   }, [activeTool.name, t]);
 
   const activateTool = (toolId: string, subToolId?: string) => {
-    setActiveToolId(toolId);
-
-    const nextPath = `${getToolPath(toolId)}${subToolId ? `#${encodeURIComponent(subToolId)}` : ''}`;
-    const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-    if (currentPath !== nextPath) {
-      window.history.pushState(null, '', nextPath);
-    }
-
-    if (activeToolId === toolId && subToolId) window.dispatchEvent(new HashChangeEvent('hashchange'));
+    const next = resolvePage(toolId, subToolId);
+    const url = new URL(window.location.href);
+    url.pathname = getToolPath(next.studioId);
+    url.hash = next.id;
+    if (activeToolId !== next.studioId) url.search = '';
+    url.searchParams.delete('tab');
+    if (url.href !== window.location.href) window.history.pushState(null, '', url);
+    setPage(next);
     if (window.innerWidth < 768) setIsSidebarOpen(false);
   };
 
@@ -267,6 +229,13 @@ export default function App() {
   };
 
   const matchingPages = search.trim() ? toolCatalog.filter(page => `${page.name} ${t(page.name)} ${page.description} ${t(page.description)} ${page.id}`.toLowerCase().includes(search.trim().toLowerCase())) : [];
+
+  const selectedResult = matchingPages.includes(page) ? page : null;
+  const selectedStudio = selectedResult ? null : activeToolId;
+  useEffect(() => {
+    if (!isSidebarOpen) return;
+    sidebarRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' });
+  }, [isSidebarOpen, page, search]);
 
   // Group tools by category
   const filteredTools = TOOLS.filter(tool =>
@@ -369,7 +338,7 @@ export default function App() {
                         activateTool(tool.id);
                       }}
                       className="catalog-tool"
-                      aria-current={activeToolId === tool.id ? 'page' : undefined}
+                      aria-current={selectedStudio === tool.id ? 'page' : undefined}
                       title={`${t(tool.name)} - ${t(tool.description)}`}
                     >
                       <tool.icon className="catalog-tool-icon" aria-hidden="true" />
@@ -377,10 +346,10 @@ export default function App() {
                         <span className="catalog-tool-name">{t(tool.name)}</span>
                         <span className="catalog-tool-description">{t(tool.description)}</span>
                       </div>
-                      {activeToolId === tool.id && <ArrowUpRight className="h-3.5 w-3.5 flex-none" aria-hidden="true" />}
+                      {selectedStudio === tool.id && <ArrowUpRight className="h-3.5 w-3.5 flex-none" aria-hidden="true" />}
                     </a>
                     {matchingPages.filter(page => page.studioId === tool.id).map(page => (
-                      <a key={page.id} className="catalog-page-link" href={`${getToolPath(tool.id)}#${page.id}`} onClick={event => {
+                      <a key={page.id} className="catalog-page-link" aria-current={selectedResult === page ? 'page' : undefined} href={`${getToolPath(tool.id)}#${page.id}`} onClick={event => {
                         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                         event.preventDefault(); activateTool(tool.id, page.id);
                       }}><span>{t(page.name)}</span><ArrowUpRight className="h-3 w-3" /></a>
@@ -466,7 +435,9 @@ export default function App() {
             <Suspense fallback={
               <div className="workspace-loading">{t('正在加载')} {t(activeTool.name)}...</div>
             }>
-              <ToolErrorBoundary key={activeToolId}><ActiveToolComponent /></ToolErrorBoundary>
+              <ToolNavigationContext.Provider value={{ page, navigate: activateTool }}>
+                <ToolErrorBoundary key={activeToolId}><ActiveToolComponent /></ToolErrorBoundary>
+              </ToolNavigationContext.Provider>
             </Suspense>
           </div>
           <footer className="workspace-footer">

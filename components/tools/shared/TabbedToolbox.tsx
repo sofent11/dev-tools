@@ -1,6 +1,7 @@
-import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState, useTransition, useRef, useId } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useState, useTransition, useRef, useId } from 'react';
 import { LucideIcon, ChevronDown, Search, ArrowLeft, ArrowRight, X } from 'lucide-react';
 import { ToolErrorBoundary } from './ToolErrorBoundary';
+import { useToolNavigation } from './toolNavigation';
 import { useI18n } from '../../../src/i18n';
 
 type EmptyProps = Record<string, never>;
@@ -63,87 +64,20 @@ export const TabbedToolbox: React.FC<TabbedToolboxProps> = ({
   const catalogId = useId();
   const pickerRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const tabLookup = useMemo(() => new Map(tools.map(tool => [tool.id, tool])), [tools]);
-  const isValidTab = useCallback((tabId: string | null | undefined) => {
-    if (!tabId) return false;
-    return tabLookup.has(tabId);
-  }, [tabLookup]);
-
-  const getTabFromLocation = useCallback(() => {
-    const rawHash = window.location.hash.replace(/^#/, '');
-    let hash = rawHash;
-    try { hash = decodeURIComponent(rawHash); } catch { /* Fall back to the default tab for invalid encodings. */ }
-    if (hash && isValidTab(hash)) {
-      return hash;
-    }
-
-    const params = new URLSearchParams(window.location.search);
-    const queryTab = params.get('tab');
-    if (queryTab && isValidTab(queryTab)) {
-      return queryTab;
-    }
-
-    return defaultTab && isValidTab(defaultTab) ? defaultTab : tools[0]?.id || '';
-  }, [isValidTab, defaultTab, tools]);
-
-  const [activeTabId, setActiveTabId] = useState<string>(() => getTabFromLocation());
-
-  const syncLocation = useCallback((nextTabId: string, replace = false) => {
-    const url = new URL(window.location.href);
-    const encoded = encodeURIComponent(nextTabId);
-
-    if (replace) {
-      url.searchParams.delete('tab');
-      url.hash = encoded;
-      if (url.toString() !== window.location.href) {
-        window.history.replaceState(null, '', url);
-      }
-      return;
-    }
-
-    if (window.location.hash !== `#${encoded}`) {
-      url.hash = encoded;
-      url.searchParams.delete('tab');
-      window.history.pushState(null, '', url);
-    }
-  }, []);
-
-  const syncTabFromLocation = useCallback(() => {
-    const next = getTabFromLocation();
-    setActiveTabId(previous => (previous === next ? previous : next));
-    syncLocation(next, true);
-  }, [getTabFromLocation, syncLocation]);
+  const { page, navigate } = useToolNavigation();
+  const activeTool = tools.find(tool => tool.id === page.id) || tools.find(tool => tool.id === defaultTab) || tools[0];
 
   const handleTabSelect = useCallback((id: string) => {
-    if (!isValidTab(id) || id === activeTabId) return;
-
-    startTransition(() => {
-      setActiveTabId(id);
-    });
-    syncLocation(id, false);
+    if (id === activeTool.id || !tools.some(tool => tool.id === id)) return;
+    startTransition(() => navigate(page.studioId, id));
     setCatalogOpen(false);
     setToolSearch('');
-  }, [activeTabId, isValidTab, syncLocation]);
+  }, [activeTool.id, navigate, page.studioId, tools]);
 
   useEffect(() => {
-    // activeTabId is already initialized from the location, so only the URL
-    // needs to be normalized on mount; subsequent drift is handled by listeners.
-    syncLocation(getTabFromLocation(), true);
+    void activeTool.component.preload?.().catch(() => { /* The render boundary reports failed imports. */ });
+  }, [activeTool]);
 
-    window.addEventListener('hashchange', syncTabFromLocation);
-    window.addEventListener('popstate', syncTabFromLocation);
-    return () => {
-      window.removeEventListener('hashchange', syncTabFromLocation);
-      window.removeEventListener('popstate', syncTabFromLocation);
-    };
-  }, [syncTabFromLocation, syncLocation, getTabFromLocation]);
-
-  useEffect(() => {
-    const activeTool = tools.find(t => t.id === activeTabId);
-    void activeTool?.component.preload?.().catch(() => { /* The render boundary reports failed imports. */ });
-  }, [activeTabId, tools]);
-
-  const activeTool = tabLookup.get(activeTabId) || tools[0];
   const ActiveComponent = activeTool?.component;
 
   const activeIndex = tools.findIndex(tool => tool.id === activeTool?.id);
@@ -152,6 +86,7 @@ export const TabbedToolbox: React.FC<TabbedToolboxProps> = ({
   useEffect(() => {
     if (!catalogOpen) return;
     searchRef.current?.focus();
+    pickerRef.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
     const closeOutside = (event: MouseEvent) => {
       if (!pickerRef.current?.contains(event.target as Node)) setCatalogOpen(false);
     };

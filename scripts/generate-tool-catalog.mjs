@@ -6,12 +6,13 @@ const catalog = [];
 for (const entry of registry.matchAll(/\{\s*id:\s*'([^']+)'[\s\S]*?component:\s*(\w+)\s*\}/g)) {
   const file = `components/tools/${imports.get(entry[2]).replace('./','')}.tsx`;
   const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const defaultTab = source.text.match(/defaultTab="([^"]+)"/)?.[1];
   const visit = node => {
     if (ts.isVariableDeclaration(node) && node.name.getText(source) === 'subTools' && ts.isArrayLiteralExpression(node.initializer)) {
       for (const tool of node.initializer.elements) {
         const values = Object.fromEntries(tool.properties.filter(p => ts.isPropertyAssignment(p) && ts.isStringLiteral(p.initializer)).map(p => [p.name.getText(source), p.initializer.text]));
         const experimental = ['stl-repair','voronoi','smart-geometry','jewelry','csg','video-download'].some(id => values.id.includes(id));
-        catalog.push({ studioId: entry[1], id: values.id, name: values.name, description: values.description || '', stage: experimental ? 'experimental' : 'supported', route: `/tools/${entry[1]}#${values.id}` });
+        catalog.push({ studioId: entry[1], id: values.id, name: values.name, ...(values.id === defaultTab && { isDefault: true }), description: values.description || '', stage: experimental ? 'experimental' : 'supported', route: `/tools/${entry[1]}#${values.id}` });
       }
     }
     ts.forEachChild(node, visit);
