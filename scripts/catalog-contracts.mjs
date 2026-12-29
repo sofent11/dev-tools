@@ -1,24 +1,48 @@
 import { readFileSync } from 'node:fs';
+import ts from 'typescript';
 
 const network = { local: '本地', remote: '请求外部服务', optional: '按需联网' };
 const storage = { memory: '页面内存', draft: '标签页草稿', stash: '按需暂存', sensitive: '仅限本标签页', cache: '本机缓存', preferences: '保存偏好' };
 
-function evidence(reference, read) {
+const requiredFields = ['input', 'output', 'limit', 'normal', 'edge', 'check'];
+const allowedFields = new Set([...requiredFields, 'proof', 'network', 'storage']);
+
+function testDeclarations(path, text) {
+  const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest);
+  const declarations = [];
+  const visit = node => {
+    if (ts.isCallExpression(node)) {
+      const call = node.expression.getText(source);
+      if (['describe.skip', 'test.describe.skip', 'it.skip', 'test.skip'].includes(call)) return;
+      const title = node.arguments[0];
+      if ((call === 'it' || call === 'test') && title && ts.isStringLiteralLike(title)) {
+        const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
+        declarations.push({ title: title.text, line: line + 1 });
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return declarations;
+}
+
+function evidence(reference, read, tests) {
   if (!reference) return '人工核对';
-  const [kind, file, title] = reference.split('#');
-  if (!['unit', 'e2e'].includes(kind) || !/^[a-zA-Z0-9-]+$/.test(file) || !title?.trim()) {
+  const [kind, file, title, extra] = typeof reference === 'string' ? reference.split('#') : [];
+  if (!['unit', 'e2e'].includes(kind) || !/^[a-zA-Z0-9-]+$/.test(file) || !title?.trim() || extra !== undefined) {
     throw new Error('Expected test reference in the form e2e#file#test title prefix');
   }
   const path = kind === 'unit' ? 'components/tools/__tests__/' + file + '.test.ts' : 'tests/e2e/' + file + '.spec.ts';
-  const source = read(path);
-  const index = source.split('\n').findIndex(line => ['it', 'test'].some(call =>
-    line.trimStart().startsWith(call + "('" + title) || line.trimStart().startsWith(call + '("' + title)));
-  if (index < 0) throw new Error('Missing test ' + reference);
-  return '[' + (kind === 'unit' ? '单元' : '浏览器') + '](../' + path + '#L' + (index + 1) + ')';
+  if (!tests.has(path)) tests.set(path, testDeclarations(path, read(path)));
+  const matches = tests.get(path).filter(item => item.title.startsWith(title));
+  if (!matches.length) throw new Error('Missing test ' + reference);
+  if (matches.length > 1) throw new Error('Ambiguous test ' + reference);
+  return '[' + (kind === 'unit' ? '单元' : '浏览器') + '](../' + path + '#L' + matches[0].line + ')';
 }
 
 export function validateContracts(pages, contracts, read = path => readFileSync(path, 'utf8')) {
   const pending = new Set(Object.keys(contracts));
+  const tests = new Map();
   const rows = pages.map(page => {
     const key = page.studioId + '#' + page.id;
     const contract = contracts[key];
@@ -27,12 +51,14 @@ export function validateContracts(pages, contracts, read = path => readFileSync(
     if (!Object.hasOwn(network, contract.network) || !Object.hasOwn(storage, contract.storage)) {
       throw new Error('Invalid network or storage policy for ' + key);
     }
-    const required = ['input', 'output', 'limit', 'normal', 'edge', 'check'];
-    if (page.stage === 'supported') required.push('proof');
+    for (const field of Object.keys(contract)) {
+      if (!allowedFields.has(field)) throw new Error('Unknown field ' + field + ' for ' + key);
+    }
+    const required = page.stage === 'supported' ? [...requiredFields, 'proof'] : requiredFields;
     for (const field of required) {
       if (typeof contract[field] !== 'string' || !contract[field].trim()) throw new Error('Missing ' + field + ' for ' + key);
     }
-    return { ...page, ...contract, network: network[contract.network], storage: storage[contract.storage], link: evidence(contract.proof, read) };
+    return { ...page, ...contract, network: network[contract.network], storage: storage[contract.storage], link: evidence(contract.proof, read, tests) };
   });
   if (pending.size) throw new Error('Unregistered contracts: ' + [...pending].join(', '));
   return rows;

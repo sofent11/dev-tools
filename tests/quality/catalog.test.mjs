@@ -25,3 +25,19 @@ it('rejects duplicate, stale and unregistered metadata', () => {
   expect(() => check([])).toThrow('Unregistered');
   expect(() => check([{ ...page, id: 'new-tool' }])).toThrow('Missing');
 });
+
+it('keeps the registered tool identity and validates the processing policy', () => {
+  for (const key of ['stage', 'id', 'route']) expect(() => check([page], { [key]: 'override' })).toThrow('Unknown');
+  expect(() => check([page], { network: 'sometimes' })).toThrow('network');
+  expect(() => check([page], { storage: 'unspecified' })).toThrow('storage');
+});
+
+it('links a unique active test declaration, ignoring comments and skipped cases', () => {
+  const fromSource = source => validateContracts([page], { 'demo#example': metadata }, () => source);
+  const inactive = "/*\nit('round trips a', () => {});\n*/\nit.skip('round trips b', () => {});\n";
+  expect(() => fromSource(inactive)).toThrow('Missing test');
+  const example = "it(\n  'round trips c', () => {});\n";
+  expect(fromSource(inactive + example)[0].link).toContain('example.test.ts#L5)');
+  expect(() => fromSource(example + "it('round trips d', () => {});")).toThrow('Ambiguous test');
+  expect(() => check([page], { proof: metadata.proof + '#unused' })).toThrow('reference');
+});
