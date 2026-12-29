@@ -1,8 +1,15 @@
 # Project reliability audit
 
-Updated: 2026-10-03
+Updated: 2026-12-29
 
-The latest page-by-page feature review covers all 84 tools and their submodes. Decisions, removals, behavioral fixes, and verification limits are recorded in [docs/feature-audit.md](docs/feature-audit.md).
+The [feature review](docs/feature-audit.md) records product decisions and verification limits. The [generated catalog](docs/tool-catalog.md) links current tool definitions to acceptance examples and regression tests.
+
+## December follow-up
+
+- [Data fidelity](tests/e2e/data-fidelity.spec.ts) covers large IDs and conversion results. An independent patch implementation checks array truncation and mixed edits. SQL checks compare SQLite results, and PDF checks reopen the download.
+- [Scratchpad retention](tests/e2e/scratchpad-retention.spec.ts) follows sensitive inputs through derived saves. [Cross-tab tests](tests/e2e/scratchpad-sync.spec.ts) cover concurrent writers, migration and reloading. Drafts invalidate old input when a new revision exceeds its budget.
+- [JSON handoff](tests/e2e/json-transfer.spec.ts) uses a one-time in-memory copy and asks before replacing a draft. Network requests require a separate user action. [Dependency views](tests/e2e/dependency-requirements.spec.ts) distinguish declared requirements from registry metadata and leave unresolved versions explicit.
+- [Processing limits](tests/e2e/processing-limits.spec.ts) cover bounded text comparison and animation imports. [Workspace checks](tests/e2e/navigation-workspace.spec.ts) exercise history, search and editor access. [Route budgets](tests/e2e/route-budgets.spec.ts) include the shell and the scripts needed to open each tested tool.
 
 ## Resolved findings
 
@@ -19,9 +26,11 @@ The latest page-by-page feature review covers all 84 tools and their submodes. D
 
 ## Validation
 
-Run `npm run verify` for the release gate. It includes typecheck, lint, translation coverage, routes, generated catalog, documentation, runtime manifest, unit tests, dependency audit, production build budget and browser regression tests. Browser coverage includes the English catalog scan.
+Run `npm run verify` for the release gate. It checks types, lint, translations, routes, catalog, module boundaries, documentation, runtime manifest, unit tests, production dependencies, build, bundle size and browser regressions including the English catalog scan. Independent checks still run after a failure. A failed build blocks tests that need fresh output. Any failed or blocked check fails the release.
 
-The node-forge dependency and generated runtime have been removed. NuGet CMS/X.509 metadata now uses lazily bundled PKIjs/ASN1js and native WebCrypto fingerprints. Signer identification matches issuer and serial number or SubjectKeyIdentifier; it does not establish signature validity or certificate trust. Compatible brace-expansion patches also resolve the development dependency advisory. Both production and full dependency audits report zero vulnerabilities, with the release gate retained. See the current feature review for the latest validation results; the September counts below are historical results.
+The node-forge dependency and generated runtime have been removed. NuGet CMS/X.509 metadata now uses lazily bundled PKIjs/ASN1js and native WebCrypto fingerprints. Matching a signer identifier does not establish signature validity or certificate trust. On 2026-12-29 both production and full npm audits reported zero vulnerabilities after a clean install. Recheck the current dependency tree when releasing.
+
+## Historical results
 
 Verified on 2026-09-12: all release gates passed, including 59 unit tests across 15 files and 21 Chromium browser tests. The browser suite includes all 73 English tool routes. The production dependency audit reported 0 vulnerabilities. Production app-shell JavaScript measured 121.4 KB gzip, below the 240 KB budget (approximately 363 KB at the initial audit).
 
