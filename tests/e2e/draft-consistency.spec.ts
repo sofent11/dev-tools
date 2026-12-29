@@ -135,3 +135,30 @@ test('a rejected clipboard write cannot report success and invalid URL input cle
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(button(page, '复制结果')).toBeDisabled();
 });
+
+test('HTTP code export preserves raw body tokens and only copies the current valid snippet', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/tools/network-diagnostics-studio#http');
+  await page.locator('main select').filter({ hasText: 'GET' }).first().selectOption('POST');
+  const body = ' {\n  "id": 9007199254740993, "n": 0.10000000000000001, "v": "数据"\n} ';
+  await page.locator('main textarea').nth(1).fill(body);
+  await button(page, '导出请求代码').click();
+  const snippet = page.locator('main pre').first();
+  const copy = button(page, '复制请求代码');
+  for (const language of ['FETCH', 'AXIOS', 'PYTHON']) {
+    await button(page, language).click();
+    const text = (await snippet.textContent())!;
+    expect(text).toContain(JSON.stringify(body));
+    expect(text).not.toContain('9007199254740992');
+    await copy.click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(text);
+  }
+  await page.locator('main select').filter({ hasText: 'multipart/form-data' }).selectOption('form-data');
+  await page.locator('main textarea').nth(1).fill('tag=a\ntag=b');
+  await expect(snippet).toContainText('files=files');
+  await expect(snippet).toContainText('"tag"');
+  await expect(snippet).not.toContainText('Content-Type');
+  await page.locator('main textarea').first().fill('{');
+  await expect(copy).toBeDisabled();
+  await expect(snippet).toContainText('请求头 JSON 无效');
+});

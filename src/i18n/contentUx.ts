@@ -1,4 +1,5 @@
 export const CONTENT_UX_MESSAGES: Record<string, string> = {
+  '复制请求代码': 'Copy request code',
   '内容超过单项草稿上限，切换工具后不会保留。': 'This draft exceeds the size limit. It will be lost when you switch tools.',
   '结果已暂存，仅当前标签页可用': 'Result stashed for this tab only',
   '敏感内容和处理结果仅限当前标签页，刷新后清除。': 'Sensitive input and results stay in this tab until you reload.',

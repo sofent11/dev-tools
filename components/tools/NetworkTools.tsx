@@ -147,20 +147,11 @@ export const HttpBuilderTool: React.FC = () => {
     // Code snippet exporter states
     const [resTab, setResTab] = useState<'response' | 'export'>('response');
     const [exportLang, setExportLang] = useState<'fetch' | 'axios' | 'curl' | 'python' | 'go' | 'java'>('fetch');
-    const [copiedSnippet, setCopiedSnippet] = useState(false);
-
-    const handleCopySnippet = async (snippet: string) => {
-        try { await navigator.clipboard.writeText(snippet); } catch (error) { notifyToast({ title: tr('复制失败'), description: (error as Error).message, tone: 'error' }); return; }
-        setCopiedSnippet(true);
-        setTimeout(() => setCopiedSnippet(false), 1500);
-    };
-
     const invalidateResponse = () => {
         requestRef.current?.abort();
         requestRef.current = null;
         setLoading(false);
         setResponse('');
-        setCopiedSnippet(false);
         setShowCorsAlert(false);
     };
 
@@ -184,17 +175,17 @@ export const HttpBuilderTool: React.FC = () => {
         let parsedHeaders: Record<string, string> = {};
         try {
             parsedHeaders = JSON.parse(headers || '{}');
-            if (!parsedHeaders || Array.isArray(parsedHeaders) || typeof parsedHeaders !== 'object' || Object.values(parsedHeaders).some(value => typeof value !== 'string')) return '// '+tr('请求头必须是 JSON 对象，且所有值为字符串。');
-        } catch { return '// '+tr('请求头 JSON 无效，请修正后导出。'); }
+            if (!parsedHeaders || Array.isArray(parsedHeaders) || typeof parsedHeaders !== 'object' || Object.values(parsedHeaders).some(value => typeof value !== 'string')) return '';
+        } catch { return ''; }
 
         const hasFormBody = method !== 'GET' && method !== 'HEAD' && bodyMode === 'form-data' && body.trim();
         const hasRawBody = method !== 'GET' && method !== 'HEAD' && bodyMode === 'raw' && body;
         const formEntries = hasFormBody ? parseFormBodyLines(body) : [];
         const normalizedHeaders = { ...parsedHeaders };
-        delete normalizedHeaders['content-length'];
-        if (hasFormBody) {
-            delete normalizedHeaders['Content-Type'];
-            delete normalizedHeaders['content-type'];
+        for (const name of Object.keys(normalizedHeaders)) {
+            if (name.toLowerCase() === 'content-length' || (hasFormBody && name.toLowerCase() === 'content-type')) {
+                delete normalizedHeaders[name];
+            }
         }
         const targetUrl = url || 'https://api.example.com/data';
 
@@ -207,19 +198,14 @@ export const HttpBuilderTool: React.FC = () => {
                 if (hasFormBody) {
                     optsStr += `  body: formData,\n`;
                 } else if (hasRawBody) {
-                    try {
-                        const parsedBody = JSON.parse(body);
-                        optsStr += `  body: JSON.stringify(${JSON.stringify(parsedBody, null, 4).replace(/\n/g, '\n  ')}),\n`;
-                    } catch {
-                        optsStr += `  body: ${JSON.stringify(body)},\n`;
-                    }
+                    optsStr += `  body: ${JSON.stringify(body)},\n`;
                 }
                 if (optsStr.endsWith(',\n')) optsStr = optsStr.slice(0, -2) + '\n';
                 optsStr += '}';
                 const formPrefix = hasFormBody
                     ? `const formData = new FormData();\n${formEntries.map(([k, v]) => `formData.append(${JSON.stringify(k)}, ${JSON.stringify(v)});`).join('\n')}\n\n`
                     : '';
-                return `${formPrefix}fetch(${JSON.stringify(targetUrl)}, ${optsStr})\n  .then(res => res.json())\n  .then(data => console.log(data))\n  .catch(err => console.error(err));`;
+                return `${formPrefix}fetch(${JSON.stringify(targetUrl)}, ${optsStr})\n  .then(res => res.text())\n  .then(data => console.log(data))\n  .catch(err => console.error(err));`;
             }
             case 'axios': {
                 let configStr = `{\n  method: '${method.toLowerCase()}',\n  url: ${JSON.stringify(targetUrl)},\n`;
@@ -229,12 +215,7 @@ export const HttpBuilderTool: React.FC = () => {
                 if (hasFormBody) {
                     configStr += `  data: formData,\n`;
                 } else if (hasRawBody) {
-                    try {
-                        const parsedBody = JSON.parse(body);
-                        configStr += `  data: ${JSON.stringify(parsedBody, null, 4).replace(/\n/g, '\n  ')},\n`;
-                    } catch {
-                        configStr += `  data: ${JSON.stringify(body)},\n`;
-                    }
+                    configStr += `  transformRequest: [data => data],\n  data: ${JSON.stringify(body)},\n`;
                 }
                 if (configStr.endsWith(',\n')) configStr = configStr.slice(0, -2) + '\n';
                 configStr += '}';
@@ -251,36 +232,31 @@ export const HttpBuilderTool: React.FC = () => {
                 });
                 if (hasFormBody) {
                     formEntries.forEach(([k, v]) => {
-                        curl += ` \\\n  -F ${quoteShell(`${k}=${v}`)}`;
+                        curl += ` \\\n  --form-string ${quoteShell(`${k}=${v}`)}`;
                     });
                 } else if (hasRawBody) {
-                    curl += ` \\\n  -d '${body.replace(/'/g, "'\\''")}'`;
+                    curl += ` \\\n  --data-raw '${body.replace(/'/g, "'\\''")}'`;
                 }
                 return curl;
             }
             case 'python': {
-                let code = `import requests\nimport json\n\nurl = ${JSON.stringify(targetUrl)}\n`;
+                let code = `import requests\n\nurl = ${JSON.stringify(targetUrl)}\n`;
                 if (Object.keys(normalizedHeaders).length > 0) {
                     code += `headers = ${JSON.stringify(normalizedHeaders, null, 4)}\n`;
                 } else {
                     code += `headers = {}\n`;
                 }
                 if (hasFormBody) {
-                    code += `data = ${JSON.stringify(formEntries, null, 4)}\n`;
-                    code += `response = requests.${method.toLowerCase()}(url, headers=headers, data=data)\n`;
+                    code += `fields = ${JSON.stringify(formEntries, null, 4)}\n`;
+                    code += `files = [(key, (None, value)) for key, value in fields]\n`;
+                    code += `response = requests.${method.toLowerCase()}(url, headers=headers, files=files)\n`;
                 } else if (hasRawBody) {
-                    try {
-                        const parsedBody = JSON.parse(body);
-                        code += `data = json.loads(${JSON.stringify(JSON.stringify(parsedBody))})\n`;
-                        code += `response = requests.${method.toLowerCase()}(url, headers=headers, json=data)\n`;
-                    } catch {
-                        code += `data = ${JSON.stringify(body)}\n`;
-                        code += `response = requests.${method.toLowerCase()}(url, headers=headers, data=data)\n`;
-                    }
+                    code += `data = ${JSON.stringify(body)}.encode("utf-8")\n`;
+                    code += `response = requests.${method.toLowerCase()}(url, headers=headers, data=data)\n`;
                 } else {
                     code += `response = requests.${method.toLowerCase()}(url, headers=headers)\n`;
                 }
-                code += `print(response.status_code)\nprint(response.json())`;
+                code += `print(response.status_code)\nprint(response.text)`;
                 return code;
             }
             case 'go': {
@@ -333,6 +309,9 @@ export const HttpBuilderTool: React.FC = () => {
                 return '';
         }
     };
+
+    const snippet = resTab === 'export' ? getCodeSnippet() : '';
+    const { copied: copiedSnippet, copy: copySnippet } = useCopyToClipboard(snippet);
 
     // CORS Proxy States
     const [useProxy, setUseProxy] = useState(false);
@@ -643,10 +622,12 @@ export const HttpBuilderTool: React.FC = () => {
                                 {/* Snippet output container */}
                                 <div className="flex-1 relative min-h-0">
                                     <pre className="w-full h-full p-2.5 rounded-lg border border-slate-900 bg-slate-900/40 font-mono text-[10px] text-slate-300 overflow-auto whitespace-pre leading-relaxed select-all">
-                                        {getCodeSnippet()}
+                                        {snippet || tr('请求头 JSON 无效，请修正后导出。')}
                                     </pre>
                                     <button
-                                        onClick={() => handleCopySnippet(getCodeSnippet())}
+                                        aria-label={tr('复制请求代码')}
+                                        disabled={!snippet}
+                                        onClick={() => copySnippet(snippet)}
                                         className="absolute top-2 right-2 p-1.5 rounded-lg border border-slate-800 hover:border-slate-700 bg-slate-900 text-slate-400 hover:text-slate-200 transition-all shadow-md hover:bg-slate-800"
                                     >
                                         {copiedSnippet ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
