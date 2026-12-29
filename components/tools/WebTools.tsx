@@ -526,45 +526,32 @@ export const QrCodeTool: React.FC = () => {
 }
 
 // --- Device Info Tool ---
-export const DeviceInfoTool: React.FC = () => {
-  useLocaleRender();
-    const { copied, copy } = useCopyToClipboard();
-    // Lazily initialize state to avoid setting it in effect
-    const [info, setInfo] = useState<Record<string, string>>((): Record<string, string> => {
-        // Check if window is defined (for safety, though we are client-side)
-        if (typeof window !== 'undefined') {
-            return {
-                "User Agent": navigator.userAgent,
-                "Platform": navigator.platform,
-                "Language": navigator.language,
-                "Screen Resolution": `${window.screen.width} x ${window.screen.height}`,
-                "Window Size": `${window.innerWidth} x ${window.innerHeight}`,
-                "Color Depth": `${window.screen.colorDepth}-bit`,
-                "Pixel Ratio": `${window.devicePixelRatio}x`,
-                "Cookies Enabled": navigator.cookieEnabled ? 'Yes' : 'No',
-                "Browser Online": navigator.onLine ? 'Yes' : 'No',
-            };
-        }
-        return {};
-    });
+const subscribeToResize = (update: () => void) => {
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+};
+const readWindowSize = () => window.innerWidth + ' x ' + window.innerHeight;
 
-    useEffect(() => {
-        // Optional: Update on resize if we want "Window Size" to track,
-        // but initial requirement is static info.
-        // If we want dynamic updates:
-        const handleResize = () => {
-             setInfo(prev => ({
-                 ...prev,
-                 "Window Size": `${window.innerWidth} x ${window.innerHeight}`
-             }));
-        };
-        window.addEventListener('resize', handleResize);
-        return () => window.removeEventListener('resize', handleResize);
-    }, []);
+export const DeviceInfoTool: React.FC = () => {
+    useLocaleRender();
+    const windowSize = React.useSyncExternalStore(subscribeToResize, readWindowSize);
+    const info = {
+        'User Agent': navigator.userAgent,
+        'Platform': navigator.platform,
+        'Language': navigator.language,
+        'Screen Resolution': window.screen.width + ' x ' + window.screen.height,
+        'Window Size': windowSize,
+        'Color Depth': window.screen.colorDepth + '-bit',
+        'Pixel Ratio': window.devicePixelRatio + 'x',
+        'Cookies Enabled': navigator.cookieEnabled ? 'Yes' : 'No',
+        'Browser Online': navigator.onLine ? 'Yes' : 'No',
+    };
+    const report = JSON.stringify(info, null, 2);
+    const { copied, copy } = useCopyToClipboard(report);
 
     return (
         <Card className="h-full flex flex-col">
-            <CardHeader title={tr("设备信息")} description={tr("屏幕与浏览器参数，窗口尺寸随调整即时更新。")} actions={<Button size="sm" variant="secondary" onClick={() => copy(JSON.stringify(info, null, 2))} icon={copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}>{tr("复制环境报告")}</Button>} />
+            <CardHeader title={tr("设备信息")} description={tr("屏幕与浏览器参数，窗口尺寸随调整即时更新。")} actions={<Button size="sm" variant="secondary" onClick={() => copy(report)} icon={copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}>{tr("复制环境报告")}</Button>} />
             <CardContent className="flex-1 overflow-auto">
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                     {Object.entries(info).map(([key, value]) => (

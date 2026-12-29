@@ -12,13 +12,13 @@ const JsonDiffTool = lazyNamed(() => import('../DataTools'), 'JsonDiffTool');
 const JsonSchemaTool = lazyNamed(() => import('../data/JsonSchemaTool'), 'JsonSchemaTool');
 
 const subTools: SubTool[] = [
-  { id: 'json', name: 'JSON 格式化', description: '美化与压缩', icon: FileJson, component: JsonTool },
-  { id: 'json2ts', name: 'JSON 转代码', description: '转 TS / Go / Java / Pydantic / Rust / SQL', icon: Code, component: JsonToTsTool },
-  { id: 'json-schema', name: 'JSON Schema', description: '生成与校验 JSON Schema 规范', icon: FileCode, component: JsonSchemaTool },
-  { id: 'xml', name: 'XML 工具', description: '格式化 / JSON 转换', icon: Braces, component: XmlTool },
-  { id: 'yaml', name: 'YAML ↔ JSON', description: 'YAML / JSON 互转', icon: Database, component: YamlTool },
-  { id: 'csv', name: 'CSV ↔ JSON', description: 'CSV / JSON 互转', icon: FileSpreadsheet, component: CsvTool },
-  { id: 'json-diff', name: 'JSON 结构化对比', description: '树状增删改对比', icon: GitCompareArrows, component: JsonDiffTool },
+  { id: 'json', stage: 'supported', name: 'JSON 格式化', description: '美化与压缩', icon: FileJson, component: JsonTool },
+  { id: 'json2ts', stage: 'supported', name: 'JSON 转代码', description: '转 TS / Go / Java / Pydantic / Rust / SQL', icon: Code, component: JsonToTsTool },
+  { id: 'json-schema', stage: 'supported', name: 'JSON Schema', description: '生成与校验 JSON Schema 规范', icon: FileCode, component: JsonSchemaTool },
+  { id: 'xml', stage: 'supported', name: 'XML 工具', description: '格式化 / JSON 转换', icon: Braces, component: XmlTool },
+  { id: 'yaml', stage: 'supported', name: 'YAML ↔ JSON', description: 'YAML / JSON 互转', icon: Database, component: YamlTool },
+  { id: 'csv', stage: 'supported', name: 'CSV ↔ JSON', description: 'CSV / JSON 互转', icon: FileSpreadsheet, component: CsvTool },
+  { id: 'json-diff', stage: 'supported', name: 'JSON 结构化对比', description: '树状增删改对比', icon: GitCompareArrows, component: JsonDiffTool },
 ];
 
 export const DataFormatStudio: React.FC = () => { useLocaleRender(); return (

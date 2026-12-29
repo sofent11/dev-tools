@@ -1,0 +1,841 @@
+# Keyed by the registered studio and tab. The proof points to a related runnable test.
+# Each sample pair and its independent check form a manual acceptance procedure.
+data-format-studio#json:
+  input: JSON 文本
+  output: 美化或压缩后的 JSON
+  network: local
+  storage: stash
+  limit: 保留数字与重复键原文，排版限制 100 层
+  normal: 带转义引号的对象
+  edge: 订单号 9007199254740993
+  check: 压缩后逐字核对原始数字、字段顺序和转义
+  proof: e2e#data-fidelity#adjacent large IDs
+data-format-studio#json2ts:
+  input: JSON 样例与目标语言
+  output: 类型或表定义
+  network: local
+  storage: draft
+  limit: 六种目标，最多 100 万代码单元
+  normal: 含布尔值的订单对象
+  edge: 不能精确转为原生数值的 ID
+  check: 检查生成的字段类型，精度不足时应拒绝
+  proof: e2e#content-feature-audit#JSON code exposes
+data-format-studio#json-schema:
+  input: JSON 与 Schema
+  output: 规则或校验问题
+  network: local
+  storage: draft
+  limit: draft-07，2.5 秒，合计 200 万代码单元
+  normal: 最低值 10，输入 20
+  edge: 校验期间改成 3
+  check: 旧结论立即失效，重验必须报错
+  proof: e2e#draft-consistency#editing the data
+data-format-studio#xml:
+  input: XML
+  output: 排版、压缩或 JSON
+  network: local
+  storage: draft
+  limit: 最多 1,048,576 代码单元，转对象可能合并同名节点
+  normal: 含属性和命名空间
+  edge: 交错同名节点、前导零和混合文本
+  check: 复读节点顺序及文本中的空白
+  proof: e2e#content-feature-audit#XML preserves
+data-format-studio#yaml:
+  input: YAML 或 JSON
+  output: JSON 或 YAML
+  network: local
+  storage: stash
+  limit: YAML 转 JSON 限 1 万值和 100 层
+  normal: 含布尔值和字符串的映射
+  edge: 高精度小数与非有限值
+  check: 逐字核对小数，拒绝无法保真的转换
+  proof: unit#dataFidelity#keeps numeric scalars
+data-format-studio#csv:
+  input: CSV 或 JSON 表格
+  output: JSON 或 CSV
+  network: local
+  storage: stash
+  limit: 平面记录或二维数组，导出最多 100 万单元格
+  normal: 第二行新增列
+  edge: 重复列名、嵌套对象
+  check: 按各行字段并集核对表头和单元格
+  proof: e2e#data-fidelity#CSV includes fields
+data-format-studio#json-diff:
+  input: 左右两份 JSON
+  output: 差异树与 JSON Patch
+  network: local
+  storage: draft
+  limit: 每份 1 万值、100 层，合计 200 万代码单元
+  normal: 对象键新增和修改
+  edge: 数组连续删除两个元素
+  check: 独立应用补丁后对照目标 JSON
+  proof: unit#dataTools#replays all 78
+repo-dependency-studio#github-repos:
+  input: GitHub 用户或组织名
+  output: 仓库与 Release 信息
+  network: remote
+  storage: cache
+  limit: 受 API 权限、速率和分页限制
+  normal: 两个公开仓库
+  edge: 缓存写入不可用
+  check: 对照拦截响应的仓库名和发布资产
+  proof: e2e#repository-cad-media-audit#repository data remains
+repo-dependency-studio#github-org-research:
+  input: 组织与检索词
+  output: 候选组织和关联线索
+  network: remote
+  storage: cache
+  limit: 只含可见数据，结果不证明所有权
+  normal: 两份合成组织记录
+  edge: 一个候选没有关联标记
+  check: 按夹具核对筛选后的可见行数
+  proof: e2e#tool-acceptance#organization
+repo-dependency-studio#repo-folder-download:
+  input: GitHub 或 Hugging Face 目录
+  output: 文件树与所选文件
+  network: remote
+  storage: memory
+  limit: 受权限、CORS 和浏览器内存限制
+  normal: 同目录两个文件
+  edge: 仅选中一个子文件
+  check: 核对父目录部分选中及合计大小
+  proof: unit#browserBasedToolsCore#builds file tree
+repo-dependency-studio#nuget-deps:
+  input: NuGet 包名
+  output: 框架分组与依赖声明
+  network: remote
+  storage: memory
+  limit: 4 层、250 节点预算，未做安装解析
+  normal: 同名包的两个目标框架
+  edge: 仅给排他上界
+  check: 分别核对原始范围、最新和读取版本
+  proof: e2e#dependency-requirements#NuGet keeps
+repo-dependency-studio#pypi-deps:
+  input: PyPI 包名与 extras
+  output: 依赖声明与仓库最新版本
+  network: remote
+  storage: memory
+  limit: 4 层、250 节点预算，环境标记未完整求值
+  normal: 直接依赖固定版本
+  edge: 同包多条冲突声明
+  check: 树和列表均须保留每条声明及条件
+  proof: e2e#dependency-requirements#PyPI keeps
+repo-dependency-studio#rust-deps:
+  input: crate 名称与深度
+  output: 普通依赖与版本要求
+  network: remote
+  storage: memory
+  limit: 0–4 层，250 节点预算，未做 Cargo 解析
+  normal: 普通依赖
+  edge: 可选目标平台与开发依赖
+  check: 核对版本范围、目标和 optional 标记
+  proof: e2e#dependency-requirements#Rust shows
+repo-dependency-studio#nuget-signature:
+  input: 包名与版本
+  output: 签名及证书元数据
+  network: remote
+  storage: memory
+  limit: 只读取元数据，不判定证书信任
+  normal: 含签名的归档
+  edge: 截断的签名
+  check: 同本地证书夹具核对签名者和指纹
+  proof: e2e#repository-cad-media-audit#NuGet certificate metadata
+sql-database-studio#sql-format:
+  input: SQL 与方言
+  output: 排版或压缩文本
+  network: local
+  storage: draft
+  limit: 按所选方言处理，压缩保护字面量和行注释
+  normal: 两条查询语句
+  edge: 字符串双空格和行尾注释
+  check: 用测试库分别运行并逐结果集比较
+  proof: unit#sqliteEngine#executes both statements
+sql-database-studio#sqlite-sandbox:
+  input: SQLite 文件与 SQL
+  output: 结果表和数据库快照
+  network: local
+  storage: draft
+  limit: 10 秒、库 64 MiB、结果 1000 行或 2 MB，仅保留 SQL 草稿
+  normal: 建表后插入一行
+  edge: 执行中取消，切换后返回
+  check: 重开导出数据库核对行数，恢复草稿不执行
+  proof: e2e#content-feature-audit#SQLite executes locally
+text-markup-studio#case:
+  input: 多行标识符
+  output: 指定命名风格
+  network: local
+  storage: draft
+  limit: 按行转换，缩写按词拆分
+  normal: HTTPResponse
+  edge: 混合大小写与空行
+  check: 逐行对照预期词序
+  proof: e2e#content-feature-audit#identifier cases
+text-markup-studio#text-manip:
+  input: 多行文本与操作
+  output: 清理或排序后的文本
+  network: local
+  storage: draft
+  limit: 去重与排序按行执行
+  normal: 多行去重
+  edge: 空白行和全角字符
+  check: 核对输出行数及全半角往返
+  proof: e2e#content-feature-audit#text manipulation exercises
+text-markup-studio#slug:
+  input: 标题与前缀
+  output: URL slug
+  network: local
+  storage: draft
+  limit: 可选保留 Unicode
+  normal: Hello World
+  edge: 含中文和重复分隔符
+  check: 核对连接符、前缀和保留字符
+  proof: e2e#content-feature-audit#slug keeps
+text-markup-studio#stats:
+  input: 文本
+  output: 字符与字节统计
+  network: local
+  storage: draft
+  limit: 分别统计 UTF-16、码点和 UTF-8
+  normal: A中
+  edge: 含非 BMP 表情
+  check: 用 TextEncoder 核对字节数
+  proof: e2e#content-feature-audit#text stats distinguish
+text-markup-studio#regex:
+  input: 表达式、标记和文本
+  output: 捕获与位置
+  network: local
+  storage: draft
+  limit: 1.5 秒，1000 个匹配，文本 1 MB，表达式 10 KB
+  normal: 两个捕获组
+  edge: 无效表达式与取消
+  check: 核对原文偏移，修正后重新匹配
+  proof: e2e#content-feature-audit#regex reports real
+text-markup-studio#diff:
+  input: 两份文本
+  output: 行和词级差异
+  network: local
+  storage: draft
+  limit: 合计 1 MB，每侧 2 万行，矩阵超过 200 万格时简化
+  normal: 只有末行修改
+  edge: 4000 行与主动取消
+  check: 用差异行分别重建左右原文
+  proof: e2e#processing-limits#text diff reports
+text-markup-studio#markdown:
+  input: Markdown
+  output: 预览或 HTML
+  network: optional
+  storage: stash
+  limit: 预览会清理标记，外链资源由浏览器策略决定
+  normal: 代码块和数学公式
+  edge: 内含非展示标签
+  check: 核对预览与导出结构
+  proof: e2e#content-feature-audit#Markdown previews
+text-markup-studio#html-markdown:
+  input: HTML 与选项
+  output: Markdown
+  network: local
+  storage: draft
+  limit: 无法完整保留样式与脚本行为
+  normal: 含标题的 HTML
+  edge: 预格式代码空格
+  check: 核对标题层级和代码文本
+  proof: e2e#content-feature-audit#HTML to Markdown
+text-markup-studio#html-format:
+  input: HTML
+  output: 排版或压缩文本
+  network: local
+  storage: draft
+  limit: 仅处理文本格式
+  normal: 带两个内联元素的段落
+  edge: pre 内的连续空白
+  check: 对照内联间距及预格式正文
+  proof: e2e#content-feature-audit#HTML to Markdown
+encoding-binary-studio#unicode-inspector:
+  input: 文本、码点或名称表
+  output: 码点和字符名
+  network: local
+  storage: draft
+  limit: 文本 1 万代码单元，名称表 8 MiB
+  normal: 中英文混排
+  edge: 含修饰符的表情序列
+  check: 按码点核对重复次数和区块
+  proof: e2e#content-feature-audit#Unicode inspector
+encoding-binary-studio#hex-text:
+  input: 十六进制与编码
+  output: 解码文本
+  network: local
+  storage: draft
+  limit: 输入 1 MB，字符集取决于浏览器
+  normal: UTF-8 中文字节
+  edge: 奇数个十六进制位
+  check: 对照原文并确认错误提示
+  proof: e2e#content-feature-audit#Hex text decodes
+encoding-binary-studio#base64:
+  input: UTF-8 文本或 Base64
+  output: 编码或解码文本
+  network: local
+  storage: draft
+  limit: 文本模式，二进制文件使用独立工具
+  normal: 中文和表情
+  edge: 不合法的 Base64
+  check: 反向解码并逐字符核对
+  proof: e2e#tool-acceptance#Base64
+encoding-binary-studio#file-base64:
+  input: 本地文件
+  output: Data URL 或纯 Base64
+  network: local
+  storage: memory
+  limit: 单文件 16 MiB，单向编码
+  normal: 文本文件 Hello
+  edge: 切换纯载荷模式
+  check: 解码后与原始字节逐个比较
+  proof: e2e#workflow-interactions#file Base64 output
+encoding-binary-studio#hex-viewer:
+  input: 二进制文件
+  output: 字节视图与搜索结果
+  network: local
+  storage: memory
+  limit: 单文件 10 MiB
+  normal: UTF-8 搜索
+  edge: 同名同尺寸文件、重叠命中
+  check: 逐偏移核对命中字节
+  proof: e2e#content-feature-audit#binary viewer searches
+encoding-binary-studio#url:
+  input: URL 参数或转义文本
+  output: 编码或解码结果
+  network: local
+  storage: draft
+  limit: 按参数处理，不直接编码整段地址
+  normal: 带空格的中文
+  edge: 百分号转义不完整
+  check: 回解核对，出错后旧结果不可复制
+  proof: e2e#draft-consistency#a rejected clipboard
+encoding-binary-studio#escape:
+  input: 原始或转义字符串
+  output: 对应格式字符串
+  network: local
+  storage: stash
+  limit: 按所选语法双向处理，仅独立文件的 Hex 输出可暂存
+  normal: 含尖括号和与号
+  edge: 非法转义序列
+  check: 反向转换核对字符
+  proof: e2e#content-feature-audit#escaping supports
+network-diagnostics-studio#http:
+  input: 请求配置或 cURL
+  output: HTTP 响应与请求代码
+  network: optional
+  storage: draft
+  limit: 单次 30 秒，直接传递 JSON 最多 1 MB
+  normal: 含长订单号的 JSON 响应
+  edge: 编辑请求、取消传递
+  check: 检查实际发出的请求和补丁中精确 ID
+  proof: e2e#json-transfer#one HTTP request
+network-diagnostics-studio#websocket-sse:
+  input: 端点和消息
+  output: 收发时间线
+  network: optional
+  storage: memory
+  limit: 依赖浏览器连接，本地 Mock 可离线运行
+  normal: 本地回显一条消息
+  edge: 断开连接
+  check: 检查回显正文，断开后不可继续发送
+  proof: e2e#tool-acceptance#WebSocket
+network-diagnostics-studio#ping:
+  input: HTTP 地址与间隔
+  output: 请求延迟和失败统计
+  network: remote
+  storage: memory
+  limit: 最多保留 30 条采样，单次 3 秒
+  normal: 拦截一次成功的 HTTP 请求
+  edge: 停止采样
+  check: 核对请求数和停止后的数据
+  proof: e2e#tool-acceptance#HTTP probe
+network-diagnostics-studio#urlparser:
+  input: 完整 URL
+  output: 组成部分和查询参数
+  network: local
+  storage: draft
+  limit: 只解析地址，不请求目标
+  normal: 含编码字符的参数
+  edge: 同名参数出现两次
+  check: 与 URLSearchParams 的全部值比较
+  proof: e2e#utility-interactions#URL inspection
+network-diagnostics-studio#useragent:
+  input: User-Agent 文本
+  output: 浏览器和设备类别
+  network: local
+  storage: memory
+  limit: 只提供启发式分类
+  normal: 桌面浏览器标识
+  edge: 移动设备标识
+  check: 对照输入中的系统及移动标记
+  proof: e2e#tool-acceptance#user agent
+network-diagnostics-studio#ip:
+  input: 用户触发的查询
+  output: 公网 IP 与可用位置字段
+  network: remote
+  storage: memory
+  limit: 服务不可用时只能回退到基础 IP
+  normal: 成功的查询夹具
+  edge: 缺少运营商信息
+  check: 对照服务返回的 IP 和来源
+  proof: e2e#reliability#IP success state
+network-diagnostics-studio#device:
+  input: 浏览器环境
+  output: 设备报告
+  network: local
+  storage: memory
+  limit: 以浏览器公开的字段为准
+  normal: 默认窗口
+  edge: 调整视口尺寸
+  check: 对比报告和实际窗口宽高
+  proof: e2e#tool-acceptance#device
+frontend-style-studio#pxrem:
+  input: 根字号与长度
+  output: PX、REM 和 CSS
+  network: local
+  storage: memory
+  limit: 根字号必须为正有限数
+  normal: 16px 根字号和 32px
+  edge: 零根字号
+  check: 反算回原长度，零值不得导出
+  proof: e2e#utility-interactions#PX REM conversion
+frontend-style-studio#color:
+  input: 颜色值与背景
+  output: 色彩表示和对比度
+  network: local
+  storage: memory
+  limit: 按给定背景计算
+  normal: 纯红色
+  edge: 纯黑与纯白
+  check: 对照 RGB 分量及黑白对比度
+  proof: e2e#tool-acceptance#color
+frontend-style-studio#css-generator:
+  input: 样式参数
+  output: CSS 和预览
+  network: local
+  storage: memory
+  limit: 按当前样式模式生成
+  normal: 阴影预设
+  edge: 切换到渐变
+  check: 按模式核对主属性及参数
+  proof: e2e#tool-acceptance#CSS generator
+frontend-style-studio#svg-css:
+  input: SVG 文本
+  output: 背景或遮罩 CSS
+  network: local
+  storage: memory
+  limit: 预览与输出用途不同
+  normal: 带文字的 SVG
+  edge: 百分号、引号和连续空格
+  check: 解码 Data URI 后逐字核对
+  proof: e2e#tool-acceptance#SVG CSS
+frontend-style-studio#svg-optimizer:
+  input: SVG 文本与选项
+  output: 优化结果和清理后的预览
+  network: local
+  storage: memory
+  limit: 本地 SVGO，预览限制活动内容
+  normal: 含 CSS 的图形
+  edge: 不适合预览的元素
+  check: 核对保留样式与预览节点
+  proof: e2e#runtime-dependencies#SVG optimization
+frontend-style-studio#html-jsx:
+  input: HTML 文本
+  output: JSX
+  network: local
+  storage: draft
+  limit: 事件逻辑需人工移植
+  normal: 带行内样式的节点
+  edge: 样式 URL、特殊属性
+  check: 核对 JSX 属性和保留的文本
+  proof: unit#utilityCoreAudit#preserves special text
+frontend-style-studio#svg-react:
+  input: SVG 和组件名
+  output: React 组件
+  network: local
+  storage: memory
+  limit: 按所选 JS 或 TS 输出
+  normal: 含渐变的 SVG
+  edge: 非法组件名
+  check: 核对梯度引用与合法标识符
+  proof: e2e#utility-feature-audit#SVG component export
+file-document-studio#pdf:
+  input: PDF 与页操作
+  output: PDF 或逐页图片
+  network: local
+  storage: stash
+  limit: 单文件 64 MiB，合并累计 128 MiB，最多 120 页
+  normal: 重排并旋转非方形页面
+  edge: 原有 90° 旋转再右转 90°
+  check: 重新解析导出文件确认方向为 180°
+  proof: e2e#media-feature-audit#PDF merge adds
+file-document-studio#file-info:
+  input: 本地文件
+  output: 元数据与可选摘要
+  network: local
+  storage: memory
+  limit: 计算摘要时单文件 64 MiB
+  normal: 两个本地文件
+  edge: 同名同尺寸不同内容
+  check: 对照原始字节，两个摘要应不同
+  proof: e2e#workflow-interactions#file hashes keep
+file-document-studio#filename:
+  input: 文件路径或 URL
+  output: 名称和扩展名
+  network: local
+  storage: draft
+  limit: 按行处理，不访问路径
+  normal: 带查询的 URL
+  edge: 隐藏文件和路径井号
+  check: 区分 URL 片段与本地文件名
+  proof: e2e#workflow-interactions#file name extraction
+file-document-studio#mime:
+  input: 扩展名或 MIME
+  output: 匹配的类型
+  network: local
+  storage: memory
+  limit: 内置类型表，不读取文件内容
+  normal: 查询 svg
+  edge: 未知类型
+  check: 核对 MIME 与空结果提示
+  proof: e2e#utility-interactions#QR generator provides
+image-media-studio#image:
+  input: 本地图片
+  output: 压缩或转换后的文件
+  network: local
+  storage: stash
+  limit: 压缩单文件 64 MiB，受可用编码器限制
+  normal: 缩小 PNG
+  edge: 处理中取消
+  check: 重新解码检查尺寸，取消后无新输出
+  proof: e2e#media-feature-audit#image compression works
+image-media-studio#background-removal:
+  input: 图片、取样色与容差
+  output: 透明背景 PNG
+  network: local
+  storage: memory
+  limit: 色键和画笔处理
+  normal: 背景色与主体分离
+  edge: 擦除后恢复
+  check: 检查导出图像像素的透明度
+  proof: e2e#media-feature-audit#chroma key
+image-media-studio#image-base64:
+  input: 本地图片
+  output: 图片 Data URL
+  network: local
+  storage: stash
+  limit: 单文件 16 MiB
+  normal: 最小 PNG 文件
+  edge: 切换输出模板
+  check: 解码比较原文件字节
+  proof: e2e#tool-acceptance#image Base64
+image-media-studio#image-colors:
+  input: 本地图片
+  output: 主色和色板
+  network: local
+  storage: memory
+  limit: 采样估算，单文件 16 MiB
+  normal: 纯色画布
+  edge: 透明背景
+  check: 核对主色与已知像素
+  proof: e2e#tool-acceptance#image palette
+image-media-studio#image-watermark:
+  input: 图片与水印参数
+  output: 合成图片
+  network: local
+  storage: stash
+  limit: 单文件 16 MiB，受画布大小限制
+  normal: 叠加文字
+  edge: 更改文字后导出
+  check: 对比画布和导出像素
+  proof: e2e#workflow-interactions#watermark updates
+image-media-studio#visual-centroid:
+  input: 图片和透明度阈值
+  output: 质心与包围盒
+  network: local
+  storage: memory
+  limit: 按可见像素计算
+  normal: 矩形前景
+  edge: 透明背景
+  check: 用已知矩形中心核对坐标
+  proof: e2e#workflow-interactions#visual centroid
+image-media-studio#perler-beads:
+  input: 图片与网格设置
+  output: 拼豆图纸
+  network: local
+  storage: memory
+  limit: Worker 处理，按网格采样
+  normal: 纯色小图
+  edge: 修改网格尺寸
+  check: 核对网格与颜色用量
+  proof: e2e#tool-acceptance#perler
+image-media-studio#headshot:
+  input: 照片和裁剪范围
+  output: 裁剪图片
+  network: optional
+  storage: memory
+  limit: 自动模式需外部模型，可手动裁剪
+  normal: 手动裁剪图片
+  edge: 模型加载失败
+  check: 重新解码裁剪结果核对尺寸
+  proof: e2e#repository-cad-media-audit#headshot model
+image-media-studio#animation-frame:
+  input: 动图或 Lottie
+  output: 逐帧预览、PNG 和 ZIP
+  network: local
+  storage: stash
+  limit: 500 帧，累计 1.6 亿像素，PNG 合计 128 MiB
+  normal: 两帧 16×12 动画
+  edge: 501 帧与超限替换
+  check: 对照像素及 ZIP 每帧，超限保留上次结果
+  proof: e2e#processing-limits#Lottie rejects
+image-media-studio#video-download:
+  input: 可访问的媒体地址
+  output: 直链和媒体信息
+  network: remote
+  storage: preferences
+  limit: 可保存端点、手动暂存，令牌仅在内存中
+  normal: 模拟解析返回媒体信息
+  edge: 请求中取消
+  check: 取消后旧响应不得恢复结果
+  proof: e2e#utility-feature-audit#video parsing cancels
+security-key-studio#jwt:
+  input: 令牌与可选验证信息
+  output: 载荷、时间和验证状态
+  network: local
+  storage: sensitive
+  limit: 解析与验签分开显示
+  normal: 本地测试令牌
+  edge: 更改输入后旧任务才结束
+  check: 新输入不得继承旧验证成功
+  proof: e2e#utility-feature-audit#JWT verification
+security-key-studio#hash:
+  input: 文本
+  output: 所选算法的摘要
+  network: local
+  storage: draft
+  limit: 浏览器内计算，仅文本草稿
+  normal: UTF-8 文本
+  edge: 包含非 ASCII 字符
+  check: 与平台标准库输出对照
+  proof: e2e#tool-acceptance#hash
+security-key-studio#hmac:
+  input: 文本和本地测试密钥
+  output: HMAC 值
+  network: local
+  storage: draft
+  limit: 只保留消息草稿，不保留密钥
+  normal: 固定测试消息
+  edge: 更改消息
+  check: 用同一组测试数据与标准库对照
+  proof: e2e#tool-acceptance#HMAC
+security-key-studio#password:
+  input: 长度与字符类别
+  output: 随机密码
+  network: local
+  storage: sensitive
+  limit: 必须选择非空字符集
+  normal: 正常字符集
+  edge: 无可用字符
+  check: 检查输出长度与字符集合，空集应拒绝
+  proof: unit#securityTools#protects against empty
+security-key-studio#basic-auth:
+  input: 用户名与密码
+  output: Basic 授权头
+  network: local
+  storage: sensitive
+  limit: 只生成文本，不发请求
+  normal: 合成用户名和密码
+  edge: 含非 ASCII 字符
+  check: 用 UTF-8 解码对照合成输入
+  proof: e2e#tool-acceptance#Basic Auth
+security-key-studio#cert-parser:
+  input: 本地 PEM 片段
+  output: 证书或密钥参数
+  network: local
+  storage: sensitive
+  limit: 仅结构解析，不检查远端信任
+  normal: 本地测试证书
+  edge: 截断的数据
+  check: 同测试证书的已知参数核对
+  proof: unit#keyMaterialAudit#reads actual
+security-key-studio#asymmetric-key:
+  input: 测试密钥
+  output: 转换格式和参数
+  network: local
+  storage: sensitive
+  limit: 仅支持界面列出的格式，暂存仅限会话
+  normal: 本地生成的测试密钥
+  edge: 不完整的 PEM
+  check: 往返转换并对照公开参数
+  proof: e2e#utility-feature-audit#generated local test keys
+security-key-studio#pgp-keymaster:
+  input: 本地测试消息与密钥
+  output: OpenPGP 输出
+  network: local
+  storage: sensitive
+  limit: 依赖站点本地运行库
+  normal: 本地生成测试密钥
+  edge: 缺少收件人信息
+  check: 核对输出格式与缺失输入提示
+  proof: e2e#reliability#PGP key generation
+security-key-studio#sm-crypto:
+  input: 本地测试数据
+  output: 所选国密算法结果
+  network: local
+  storage: sensitive
+  limit: 依赖站点本地运行库
+  normal: SM3 文本摘要
+  edge: 含中文的 UTF-8 文本
+  check: 用本地平台库复核测试消息摘要
+  proof: e2e#tool-acceptance#SM3
+generator-utility-studio#arithmancy:
+  input: 姓名和日期
+  output: 数字计算与解读
+  network: local
+  storage: memory
+  limit: 娱乐用途，依照页面的归约规则
+  normal: 示例日期
+  edge: 保留特殊数字的分支
+  check: 按界面规则逐步手算
+  proof: unit#arithmancyCore#calculates the documented
+generator-utility-studio#uuid:
+  input: 生成数量
+  output: 随机 UUID 列表
+  network: local
+  storage: memory
+  limit: 每批最多 100 个
+  normal: 批量生成
+  edge: 改为只生成一个
+  check: 检查行数和 v4 字段格式
+  proof: e2e#tool-acceptance#UUID
+generator-utility-studio#random-str:
+  input: 长度和字母表
+  output: 随机字符串
+  network: local
+  storage: memory
+  limit: 最长 1024 字符
+  normal: 64 个字符
+  edge: 取消数字与特殊符号
+  check: 检查长度及每个字符是否属于所选集合
+  proof: e2e#content-feature-audit#random string enforces
+generator-utility-studio#random-number:
+  input: 最小值和最大值
+  output: 随机整数列表
+  network: local
+  storage: memory
+  limit: 整数范围跨度不超过 2 的 32 次方
+  normal: 相同上下界
+  edge: 小数或反向区间
+  check: 核对取值范围和拒绝分支
+  proof: unit#utilityCoreAudit#handles full uint32
+generator-utility-studio#lorem:
+  input: 文本或记录模板
+  output: 示例文本或结构化数据
+  network: local
+  storage: memory
+  limit: Mock 每批 1–500 条
+  normal: 两条模拟记录
+  edge: 字段重名或范围无效
+  check: 解析下载文件并对照记录数
+  proof: e2e#utility-interactions#Mock records preview
+generator-utility-studio#rmb-uppercase:
+  input: 十进制金额文本
+  output: 中文金额
+  network: local
+  storage: draft
+  limit: 按分舍入
+  normal: '123.45'
+  edge: '1.005'
+  check: 核对元角分和进位结果
+  proof: e2e#content-feature-audit#RMB uppercase
+generator-utility-studio#qrcode:
+  input: 文本或结构化表单
+  output: 二维码 PNG
+  network: local
+  storage: draft
+  limit: 载荷受二维码容量限制
+  normal: 普通文本
+  edge: 日历中不存在的日期
+  check: 检查日期输入错误和修正后的导出
+  proof: e2e#utility-feature-audit#QR event rejects
+time-ops-studio#unix-time-studio:
+  input: 日期或时间戳
+  output: 日期表示与时间差
+  network: local
+  storage: memory
+  limit: 受浏览器支持的日期与时区限制
+  normal: 有效的秒时间戳
+  edge: 切换到毫秒单位
+  check: 对照同一个 ISO 时间点
+  proof: e2e#utility-interactions#time studio selects
+time-ops-studio#cron:
+  input: Cron 表达式
+  output: 后续触发时间
+  network: local
+  storage: draft
+  limit: 五字段模式
+  normal: 工作日预设
+  edge: 手动改表达式
+  check: 对照字段与后续触发时间
+  proof: e2e#utility-feature-audit#Cron direct
+time-ops-studio#chmod:
+  input: 权限勾选或预设
+  output: 八进制和符号表示
+  network: local
+  storage: memory
+  limit: 仅普通读写执行位
+  normal: '755'
+  edge: 取消所有权限
+  check: 按 4、2、1 独立求和并核对符号位
+  proof: e2e#tool-acceptance#chmod
+cad-geometry-studio#jewelry:
+  input: 文字与首饰参数
+  output: 3D 预览与图形文件
+  network: optional
+  storage: draft
+  limit: 字体可能联网，需复核尺寸与工艺
+  normal: 带底板的文字
+  edge: 不对称轮廓
+  check: 检查底板与文字坐标系一致
+  proof: unit#featureAuditGeometry#keeps asymmetric
+cad-geometry-studio#stl-repair:
+  input: STL 模型
+  output: 清理和降面后的网格
+  network: local
+  storage: memory
+  limit: 采样估算，需复核制造精度
+  normal: 三角网格
+  edge: 退化面
+  check: 重新读取二进制 STL 头部计数
+  proof: unit#stlRepairWorker#serializes a binary
+cad-geometry-studio#stl-voronoi:
+  input: STL 和镂空参数
+  output: Voronoi 网格
+  network: local
+  storage: memory
+  limit: 高面数计算受内存和设备限制
+  normal: 小型闭合模型
+  edge: 不闭合网格
+  check: 重新打开导出文件，复核几何完整性
+cad-geometry-studio#3d-csg:
+  input: 两个实体和操作
+  output: 布尔运算结果
+  network: local
+  storage: memory
+  limit: 需闭合网格，空结果不可导出
+  normal: 两个相交实体
+  edge: 无交集的实体
+  check: 核对结果网格和导出按钮
+  proof: e2e#repository-cad-media-audit#a disjoint CSG
+cad-geometry-studio#smart-geometry:
+  input: 几何练习数据
+  output: 图形和步骤
+  network: local
+  storage: memory
+  limit: 按练习结构和坐标范围校验
+  normal: 合法几何练习
+  edge: 无效点引用
+  check: 对照步骤中的图形引用
+  proof: unit#featureAuditGeometry#rejects broken drawing

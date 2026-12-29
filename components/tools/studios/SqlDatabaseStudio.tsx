@@ -7,8 +7,8 @@ const SqlFormatterTool = lazyNamed(() => import('../data/SqlFormatterTool'), 'Sq
 const SqliteSandboxTool = lazyNamed(() => import('../data/SqliteSandboxTool'), 'SqliteSandboxTool');
 
 const subTools: SubTool[] = [
-  { id: 'sql-format', name: 'SQL 格式化', description: '方言格式化 / 压缩', icon: Database, component: SqlFormatterTool },
-  { id: 'sqlite-sandbox', name: 'SQLite WASM 沙箱', description: '离线 SQLite 数据库', icon: Server, component: SqliteSandboxTool },
+  { id: 'sql-format', stage: 'supported', name: 'SQL 格式化', description: '方言格式化 / 压缩', icon: Database, component: SqlFormatterTool },
+  { id: 'sqlite-sandbox', stage: 'supported', name: 'SQLite WASM 沙箱', description: '离线 SQLite 数据库', icon: Server, component: SqliteSandboxTool },
 ];
 
 export const SqlDatabaseStudio: React.FC = () => { useLocaleRender(); return (

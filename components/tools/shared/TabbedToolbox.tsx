@@ -37,6 +37,7 @@ export const lazyNamed = <T extends Record<string, unknown>, K extends keyof T>(
 };
 
 export interface SubTool {
+  stage: 'supported' | 'experimental';
   id: string;
   name: string;
   description?: string;

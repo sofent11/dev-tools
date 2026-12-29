@@ -14,15 +14,15 @@ const HtmlToMarkdownTool = lazyNamed(() => import('../text'), 'HtmlToMarkdownToo
 const HtmlFormatTool = lazyNamed(() => import('../text'), 'HtmlFormatTool');
 
 const subTools: SubTool[] = [
-  { id: 'case', name: '大小写转换', description: '驼峰/下划线/大写', icon: CaseUpper, component: CaseConverterTool },
-  { id: 'text-manip', name: '文本处理', description: '去重/排序/全半角', icon: Scissors, component: StringManipulatorTool },
-  { id: 'slug', name: 'Slug 生成', description: '标题转 URL Slug', icon: Link, component: SlugTool },
-  { id: 'stats', name: '文本统计', description: '字数/行数统计', icon: AlignLeft, component: TextStatsTool },
-  { id: 'regex', name: '正则测试', description: 'JS 正则表达式测试', icon: Regex, component: RegexTool },
-  { id: 'diff', name: '文本对比', description: '简易行对比与节点折叠', icon: ArrowRightLeft, component: DiffViewer },
-  { id: 'markdown', name: 'Markdown 预览', description: 'Markdown 转 HTML', icon: FileText, component: MarkdownTool },
-  { id: 'html-markdown', name: 'HTML 转 Markdown', description: 'HTML 片段转 Markdown', icon: FileText, component: HtmlToMarkdownTool },
-  { id: 'html-format', name: 'HTML 格式化/压缩器', description: 'HTML 美化与压缩', icon: Braces, component: HtmlFormatTool },
+  { id: 'case', stage: 'supported', name: '大小写转换', description: '驼峰/下划线/大写', icon: CaseUpper, component: CaseConverterTool },
+  { id: 'text-manip', stage: 'supported', name: '文本处理', description: '去重/排序/全半角', icon: Scissors, component: StringManipulatorTool },
+  { id: 'slug', stage: 'supported', name: 'Slug 生成', description: '标题转 URL Slug', icon: Link, component: SlugTool },
+  { id: 'stats', stage: 'supported', name: '文本统计', description: '字数/行数统计', icon: AlignLeft, component: TextStatsTool },
+  { id: 'regex', stage: 'supported', name: '正则测试', description: 'JS 正则表达式测试', icon: Regex, component: RegexTool },
+  { id: 'diff', stage: 'supported', name: '文本对比', description: '简易行对比与节点折叠', icon: ArrowRightLeft, component: DiffViewer },
+  { id: 'markdown', stage: 'supported', name: 'Markdown 预览', description: 'Markdown 转 HTML', icon: FileText, component: MarkdownTool },
+  { id: 'html-markdown', stage: 'supported', name: 'HTML 转 Markdown', description: 'HTML 片段转 Markdown', icon: FileText, component: HtmlToMarkdownTool },
+  { id: 'html-format', stage: 'supported', name: 'HTML 格式化/压缩器', description: 'HTML 美化与压缩', icon: Braces, component: HtmlFormatTool },
 ];
 
 export const TextMarkupStudio: React.FC = () => { useLocaleRender(); return (

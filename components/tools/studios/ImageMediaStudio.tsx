@@ -15,16 +15,16 @@ const VideoDownloader = lazyNamed(() => import('../VideoDownloader'), 'VideoDown
 const VisualCentroidTool = lazyNamed(() => import('../images/VisualCentroidTool'), 'VisualCentroidTool');
 
 const subTools: SubTool[] = [
-  { id: 'image', name: '图片压缩/转换', description: '压缩 / 格式转换', icon: Image, component: ImageTools },
-  { id: 'background-removal', name: '色键抠图与精修', description: '背景色去除、画笔擦除与恢复', icon: Scissors, component: BackgroundRemoval },
-  { id: 'image-base64', name: '图片转 Base64', description: '图片 Data URL', icon: Images, component: ImageToBase64Tool },
-  { id: 'image-colors', name: '图片颜色提取', description: '主色与色板', icon: Palette, component: ImageColorExtractTool },
-  { id: 'image-watermark', name: '图片水印', description: 'Canvas 文字水印', icon: LayoutTemplate, component: ImageWatermarkTool },
-  { id: 'visual-centroid', name: '视觉质心计算器', description: '透明度阈值、包围盒中心与背景移除辅助', icon: Crosshair, component: VisualCentroidTool },
-  { id: 'perler-beads', name: '拼豆图纸生成', description: '图片转拼豆网格 (Worker 异步加速)', icon: Grid3X3, component: PerlerBeadTool },
-  { id: 'headshot', name: '大头照提取', description: '自动人脸/肩部裁剪', icon: Image, component: HeadshotExtractor },
-  { id: 'animation-frame', name: '动画帧提取', description: '动图与 Lottie 逐帧提取', icon: FileVideo, component: AnimationFrameExtractor },
-  { id: 'video-download', name: '视频下载解析', description: '解析视频直链 / HLS 视频流', icon: FileVideo, component: VideoDownloader },
+  { id: 'image', stage: 'supported', name: '图片压缩/转换', description: '压缩 / 格式转换', icon: Image, component: ImageTools },
+  { id: 'background-removal', stage: 'supported', name: '色键抠图与精修', description: '背景色去除、画笔擦除与恢复', icon: Scissors, component: BackgroundRemoval },
+  { id: 'image-base64', stage: 'supported', name: '图片转 Base64', description: '图片 Data URL', icon: Images, component: ImageToBase64Tool },
+  { id: 'image-colors', stage: 'supported', name: '图片颜色提取', description: '主色与色板', icon: Palette, component: ImageColorExtractTool },
+  { id: 'image-watermark', stage: 'supported', name: '图片水印', description: 'Canvas 文字水印', icon: LayoutTemplate, component: ImageWatermarkTool },
+  { id: 'visual-centroid', stage: 'supported', name: '视觉质心计算器', description: '透明度阈值、包围盒中心与背景移除辅助', icon: Crosshair, component: VisualCentroidTool },
+  { id: 'perler-beads', stage: 'supported', name: '拼豆图纸生成', description: '图片转拼豆网格 (Worker 异步加速)', icon: Grid3X3, component: PerlerBeadTool },
+  { id: 'headshot', stage: 'supported', name: '大头照提取', description: '自动人脸/肩部裁剪', icon: Image, component: HeadshotExtractor },
+  { id: 'animation-frame', stage: 'supported', name: '动画帧提取', description: '动图与 Lottie 逐帧提取', icon: FileVideo, component: AnimationFrameExtractor },
+  { id: 'video-download', stage: 'experimental', name: '视频下载解析', description: '解析视频直链 / HLS 视频流', icon: FileVideo, component: VideoDownloader },
 ];
 
 export const ImageMediaStudio: React.FC = () => {
