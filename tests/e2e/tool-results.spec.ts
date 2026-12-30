@@ -89,14 +89,22 @@ test('QR file selection works by keyboard, permits a retry and invalidates stale
 
 test('the 3D canvas and current tool follow changes in the available work area', async ({ page }) => {
   await page.goto('/tools/cad-geometry-studio#3d-csg');
+  // Navigation finishes before the lazy workbench mounts its initial scene.
+  // Start measuring layout only once the scene controls are visible.
+  await page.getByRole('group', { name: '选择实体 基准立方体 A', exact: true }).waitFor();
   const canvas = page.locator('.studio-page canvas').first();
   await expect(canvas).toBeVisible();
+  const expectCanvasToFit = () => expect.poll(() =>
+    canvas.evaluate(el => Math.abs(el.parentElement!.clientWidth - el.clientWidth)),
+  ).toBeLessThan(2);
+  await expectCanvasToFit();
   const initial = await canvas.evaluate(el => el.clientWidth);
   await button(page, '收起侧栏').click();
   await expect.poll(() => canvas.evaluate(el => el.clientWidth)).toBeGreaterThan(initial);
+  await expectCanvasToFit();
   await page.setViewportSize({ width: 1024, height: 700 });
   await button(page, '展开侧栏').click();
-  await expect.poll(() => canvas.evaluate(el => Math.abs(el.parentElement!.clientWidth - el.clientWidth))).toBeLessThan(2);
+  await expectCanvasToFit();
   await expect(page.locator('.studio-current')).toBeInViewport({ ratio: 1 });
 });
 
