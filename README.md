@@ -44,6 +44,16 @@ CHECK_I18N_APP_URL=http://127.0.0.1:4173 npm run check:i18n:visible
 
 工具查找与可用性回归见[搜索匹配](components/tools/__tests__/toolSearch.test.ts)、[导航与键盘](tests/e2e/tool-discovery.spec.ts)、[全目录逐页检查](tests/e2e/tool-usability.spec.ts)和[结果交互](tests/e2e/tool-results.spec.ts)。
 
+## iPhone 视频下载快捷指令
+
+1. 在工具箱里搜索“快捷指令”，或打开 `/tools/image-media-studio?panel=shortcut#video-download`。在 iPhone 上下载文件，也可以在电脑上复制下载链接发到手机。
+2. 在“文件”中打开下载的 `.shortcut` 文件，添加“视频下载解析器”。已经安装的版本不会自动更新，导入新版时请选择“替换”。
+3. 从 Safari 或其他 App 的分享菜单运行，也可以直接运行后粘贴分享文字。按提示允许联网和添加到相册。若视频保留了原拍摄日期，可在“照片”的图库中选择“按最近添加排序”。
+
+MP4、MOV 和 M4V 直链由设备直接下载。分享网页时，快捷指令会将提取出的第一个链接发送到 `https://api-dev.sopace.top/api/extract`，不读取网页工具中配置的私有端点和令牌。仅分享你有权下载的公开内容。链接失效、登录限制、播放列表、分轨资源或设备不支持的编码都可能导致无法保存。
+
+修改[快捷指令流程](scripts/video-shortcut.mjs)后，在装有“快捷指令”的 macOS 上运行 `npm run build:shortcut`，一起提交 [签名文件](public/shortcuts/video-catch-default-worker.shortcut) 和 [版本清单](src/video-shortcut.json)。`npm run verify` 会检查流程参数、文件摘要与网页下载。发布前还应在 iOS 上实际分享视频页面、粘贴直链并确认相册里的文件可以播放。
+
 ## 路由
 
 ```text

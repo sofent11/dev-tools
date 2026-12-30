@@ -25,7 +25,7 @@ describe('finding tools by task', () => {
     'qr code': 'qrcode', '图片压缩': 'image', 'png 转 jpg': 'image', 'pdf合并': 'pdf', '合并PDF': 'pdf',
     '图片转Base64': 'image-base64', 'URL解码': 'url', '去重': 'text-manip', hash: 'hash',
     'sha-256': 'hash', curl: 'http', 'JWT解码': 'jwt', 'md预览': 'markdown', '颜色转换': 'color',
-    '随机密码': 'password', uuid: 'uuid',
+    '随机密码': 'password', uuid: 'uuid', '下载视频': 'video-download',
   };
   it.each(Object.entries(queries))('ranks %s first', (query, id) => {
     expect(ids(query)[0]).toBe(id);
@@ -55,6 +55,8 @@ describe('finding tools by task', () => {
   });
   it.each([
     ['二维码解析', 'qrcode', 'decode'], ['scan QR', 'qrcode', 'decode'],
+    ['快捷指令', 'video-download', 'shortcut'], ['下载视频快捷指令', 'video-download', 'shortcut'],
+    ['iPhone shortcut', 'video-download', 'shortcut'],
     ['PDF 转 PNG', 'pdf', 'toImage'], ['PDF to images', 'pdf', 'toImage'],
     ['表情包拆分', 'image', 'split'], ['PNG 转 SVG', 'image', 'vectorizer'],
     ['image to SVG', 'image', 'vectorizer'], ['渐变', 'css-generator', 'gradient'],

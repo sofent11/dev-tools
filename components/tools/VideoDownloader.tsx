@@ -1,5 +1,6 @@
 import { readPreference, writePreference } from './shared/browserStorage';
 import { useDraftState } from './shared/useDraftState';
+import { useToolMode } from './shared/toolNavigation';
 import { translateUi as tr, useLocaleRender } from '../../src/i18n/render';
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import {
@@ -26,6 +27,7 @@ import { CodePanel, FieldLabel, Input, Textarea } from '../ui/ToolUi';
 import { videoCatchWorkerCode } from './videoCatchWorkerCode';
 import { notifyToast } from './shared/notifyToast';
 import { useScratchpadStore } from './shared/scratchpadStore';
+import shortcut from '../../src/video-shortcut.json';
 
 type Platform = 'direct' | 'bilibili' | 'douyin' | 'xiaohongshu' | 'pinterest' | 'vimeo' | 'twitter' | 'generic';
 type ParseMode = 'url' | 'source';
@@ -154,9 +156,8 @@ const platformHints: Record<Platform, string> = {
 
 const sampleUrl = 'https://vimeo.com/76979871';
 const WORKER_ENDPOINT_STORAGE_KEY = 'video-catch-worker-endpoint';
-export const DEFAULT_WORKER_ENDPOINT = 'https://api-dev.sopace.top';
-const SHORTCUT_NAME = '视频下载解析器';
-const SHORTCUT_FILE_PATH = '/shortcuts/video-catch-default-worker.shortcut';
+export const DEFAULT_WORKER_ENDPOINT = shortcut.workerEndpoint;
+const SHORTCUT_FILE_PATH = `${import.meta.env.BASE_URL}shortcuts/${shortcut.filename}?v=${shortcut.sha256.slice(0, 12)}`;
 
 export const videoCapabilityBoundaries: VideoCapabilityBoundary[] = [
   {
@@ -527,6 +528,11 @@ const getBlockedWarning = (platform: Platform) =>
 
 export const VideoDownloader: React.FC = () => {
   useLocaleRender();
+  const [panel, setPanel] = useToolMode<'default' | 'shortcut'>('default');
+  const shortcutPanel = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (panel === 'shortcut') shortcutPanel.current?.scrollIntoView({ block: 'nearest' });
+  }, [panel]);
   const [mode, setMode] = useState<ParseMode>('url');
   const parseRef = useRef<AbortController | null>(null);
   const healthRef = useRef<AbortController | null>(null);
@@ -555,14 +561,6 @@ export const VideoDownloader: React.FC = () => {
   const selectedFormats = result?.formats ?? [];
   const hasPreview = selectedFormats.some(format => ['mp4', 'm4v', 'webm', 'mov'].includes(format.format));
   const previewUrl = selectedFormats.find(format => ['mp4', 'm4v', 'webm', 'mov'].includes(format.format))?.url;
-  const shortcutFileUrl = useMemo(() => {
-    if (typeof window === 'undefined') return SHORTCUT_FILE_PATH;
-    return new URL(SHORTCUT_FILE_PATH, window.location.origin).href;
-  }, []);
-  const shortcutInstallUrl = useMemo(
-    () => `shortcuts://import-shortcut?url=${encodeURIComponent(shortcutFileUrl)}&name=${encodeURIComponent(SHORTCUT_NAME)}`,
-    [shortcutFileUrl],
-  );
 
   const copyText = async (id: string, text: string) => {
     try { await navigator.clipboard.writeText(text); } catch (error) { notifyToast({ title: tr('复制失败'), description: (error as Error).message, tone: 'error' }); return; }
@@ -778,34 +776,46 @@ export const VideoDownloader: React.FC = () => {
                 {tr("开始解析")}</Button>
               {status === 'parsing' && <Button variant="secondary" onClick={() => parseRef.current?.abort(new DOMException(tr('解析已取消。'), 'AbortError'))}>{tr('取消')}</Button>}
 
-              <details className="tool-panel p-4"><summary className="cursor-pointer text-sm font-semibold text-slate-600">{tr("iPhone 快捷指令")}</summary><div className="mt-3 tool-section overflow-hidden border-sky-200 bg-gradient-to-br from-white to-sky-50/70 p-4">
-                <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-sky-200 bg-white text-sky-700 shadow-sm">
-                    <Smartphone className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold text-slate-900">{tr("iPhone 快捷指令")}</div>
-                    <p className="mt-1 text-xs leading-5 text-slate-600">
-                      {tr("从 Safari 或 App 分享视频页面到快捷指令，自动调用默认 Worker 并保存第一个视频到相册。")}</p>
-                  </div>
-                </div>
-                <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  <a href={shortcutInstallUrl} className="min-w-0">
-                    <Button size="sm" className="w-full justify-center" icon={<Smartphone className="h-3.5 w-3.5" />}>
-                      {tr("安装快捷指令")}</Button>
+              <details
+                className="tool-panel p-4"
+                ref={shortcutPanel}
+                open={panel === 'shortcut'}
+                onToggle={event => setPanel(event.currentTarget.open ? 'shortcut' : 'default')}
+              >
+                <summary className="cursor-pointer text-sm font-semibold text-slate-800">
+                  <span className="inline-flex items-center gap-2 align-middle">
+                    <Smartphone className="h-4 w-4" aria-hidden="true" />
+                    {tr("iPhone 快捷指令")}
+                  </span>
+                </summary>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <a
+                    href={SHORTCUT_FILE_PATH}
+                    download={`${shortcut.name}.shortcut`}
+                    className="ui-button ui-button--primary inline-flex min-h-10 grow items-center justify-center gap-2 border px-3 font-medium"
+                  >
+                    <FileDown className="h-4 w-4" aria-hidden="true" />
+                    {tr("下载快捷指令")}
                   </a>
-                  <a href={SHORTCUT_FILE_PATH} download={`${SHORTCUT_NAME}.shortcut`} className="min-w-0">
-                    <Button size="sm" variant="secondary" className="w-full justify-center" icon={<FileDown className="h-3.5 w-3.5" />}>
-                      {tr("下载 .shortcut 文件")}</Button>
-                  </a>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="grow"
+                    icon={copiedId === 'shortcut' ? <CheckCircle2 className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                    onClick={() => copyText('shortcut', new URL(SHORTCUT_FILE_PATH, document.baseURI).href)}
+                  >
+                    <span aria-live="polite">{copiedId === 'shortcut' ? tr('已复制') : tr('复制下载链接')}</span>
+                  </Button>
                 </div>
-                <div className="mt-2 break-all rounded-lg border border-sky-100 bg-white px-2.5 py-2 font-mono text-[11px] leading-4 text-slate-500">
-                  {tr("固定调用默认 Worker：")}{DEFAULT_WORKER_ENDPOINT}
-                </div>
-                <p className="mt-2 text-[11px] leading-5 text-slate-500">
-                  {tr("导入后可在分享表单里选择「视频下载解析器」；MP4/WebM 等直链会自动保存到系统相册，流媒体或需 Referer 的资源仍可能受 iOS 限制。")}</p>
-              </div>
-
+                <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-xs leading-5 text-slate-700">
+                  <li>{tr('在 iPhone 的“文件”中打开下载的 .shortcut 文件。已安装旧版时，请选择替换。')}</li>
+                  <li>{tr('从分享菜单选择“视频下载解析器”，或直接运行快捷指令并粘贴分享文字。')}</li>
+                  <li>{tr('按提示允许联网和添加到相册。找不到视频时，在图库中选择“按最近添加排序”。')}</li>
+                </ol>
+                <p className="mt-3 border-t border-slate-200 pt-3 text-xs leading-5 text-slate-500">
+                  {tr('MP4、MOV 和 M4V 直链由本机下载。网页链接会发送到默认解析服务')}
+                  {' '}<span className="break-all font-mono">{DEFAULT_WORKER_ENDPOINT}</span>
+                </p>
               </details>
               <div className="tool-section overflow-hidden rounded-xl border border-slate-200/80 bg-white/50 p-4 shadow-sm backdrop-blur-sm transition-all duration-300">
                 <button aria-expanded={showWorkerInfo}

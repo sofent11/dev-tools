@@ -64,7 +64,7 @@ const aliases: Record<string, string> = {
   'perler-beads': '拼豆图纸 pindou',
   headshot: '证件照 头像裁剪 人像裁剪',
   'animation-frame': '动图拆帧 逐帧 GIF拆分 gif apng webp lottie 抽帧',
-  'video-download': '视频下载 视频解析 m3u8 hls',
+  'video-download': '视频下载 下载视频 视频下载器 视频解析 m3u8 hls',
   jwt: 'JWT解码 token解析 JSONWebToken',
   hash: 'MD5 SHA1 SHA256 SHA512 哈希 摘要 散列',
   hmac: '消息认证码 HMACSHA256',
