@@ -94,7 +94,7 @@ describe('video download shortcut', () => {
     expect(Boolean(candidate)).toBe(allowed);
   });
 
-  it('checks duration before saving and only notifies after Photos returns a saved item', () => {
+  it('checks duration before saving and confirms the Photos result without notification permission', () => {
     const file = output('待保存文件');
     expect(file.WFInput.Value.OutputUUID).toBe(output('视频文件').UUID);
     expect(render(file.WFName, { 视频格式: 'mp4' })).toBe('视频.mp4');
@@ -109,8 +109,10 @@ describe('video download shortcut', () => {
         { CoercionItemClass: 'WFAVAssetContentItem' }, { PropertyName: 'Duration' },
       ] } } },
     });
-    const [notification] = all('notification');
-    expect(actions[actions.indexOf(notification) - 1]).toMatchObject({
+    expect(all('notification')).toHaveLength(0);
+    const confirmation = all('alert').find(action => action.WFAlertActionTitle === '视频已保存到相册');
+    expect(confirmation).toMatchObject({ WFAlertActionCancelButtonShown: false });
+    expect(actions[actions.indexOf(confirmation) - 1]).toMatchObject({
       id: 'conditional', WFControlFlowMode: 0, WFCondition: 100,
       WFInput: { Variable: { Value: { OutputUUID: saved.UUID } } },
     });

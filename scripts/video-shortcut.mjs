@@ -70,7 +70,7 @@ export function createVideoShortcut(endpoint = defaultWorkerEndpoint, uuid = ran
     }
     return add('conditional', { ...group, WFControlFlowMode: 2 }, result);
   }
-  function stop(title, message) {
+  function finish(title, message) {
     add('alert', {
       WFAlertActionTitle: title,
       WFAlertActionMessage: message,
@@ -98,7 +98,7 @@ export function createVideoShortcut(endpoint = defaultWorkerEndpoint, uuid = ran
   }, '输入链接');
   const first = add('getitemfromlist', { WFInput: links, WFItemSpecifier: 'First Item' }, '第一个链接');
   const webUrl = match(text(first), '^' + httpUrl + '$', '网页地址');
-  branch(condition(webUrl, 101), () => stop('没有可用链接', '请从 Safari 分享视频页面，或粘贴包含公开 HTTP 或 HTTPS 链接的文字。'));
+  branch(condition(webUrl, 101), () => finish('没有可用链接', '请从 Safari 分享视频页面，或粘贴包含公开 HTTP 或 HTTPS 链接的文字。'));
 
   // Only inspect the path for a file extension. Always request the original
   // URL so that signed parameters survive extraction and download unchanged.
@@ -113,7 +113,7 @@ export function createVideoShortcut(endpoint = defaultWorkerEndpoint, uuid = ran
     }, '解析响应');
     const dictionary = add('detect.dictionary', { WFInput: response }, '解析结果');
     const error = get(dictionary, 'error', '解析错误');
-    branch(condition(error), () => stop('视频解析失败', text('请检查页面是否公开，或尝试直接分享视频文件链接。\n\n', error)));
+    branch(condition(error), () => finish('视频解析失败', text('请检查页面是否公开，或尝试直接分享视频文件链接。\n\n', error)));
     get(dictionary, 'formats', '网页资源');
   }, '候选资源');
 
@@ -151,17 +151,15 @@ export function createVideoShortcut(endpoint = defaultWorkerEndpoint, uuid = ran
       WFDuration: { WFSerializationType: 'WFQuantityFieldValue', Value: { Magnitude: 0, Unit: 'sec' } },
     }, () => {
       const saved = add('savetocameraroll', { WFInput: file }, '已保存的视频');
-      branch(condition(saved), () => {
-        add('notification', {
-          WFNotificationActionTitle: '视频已保存到相册',
-          WFNotificationActionBody: '在“照片”的图库中选择“按最近添加排序”，即可找到刚保存的视频。',
-        });
-      }, () => stop('未能保存视频', '请允许快捷指令添加照片，并检查设备剩余空间和视频格式。'));
-      add('exit');
+      // A system notification can fail after a successful save if the user
+      // declined notifications. An in-workflow alert needs no extra access.
+      branch(condition(saved),
+        () => finish('视频已保存到相册', '在“照片”的图库中选择“按最近添加排序”，即可找到刚保存的视频。'),
+        () => finish('未能保存视频', '请允许快捷指令添加照片，并检查设备剩余空间和视频格式。'));
     });
   });
   add('repeat.each', { ...loop, WFControlFlowMode: 2 });
-  stop('没有可保存的视频', '链接可能已失效，或页面只提供图片、播放列表或分轨视频。请重新分享可公开播放的 MP4、MOV 或 M4V 视频。');
+  finish('没有可保存的视频', '链接可能已失效，或页面只提供图片、播放列表或分轨视频。请重新分享可公开播放的 MP4、MOV 或 M4V 视频。');
 
   return {
     WFWorkflowClientVersion: '3100.0.4',

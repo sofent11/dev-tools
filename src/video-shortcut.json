@@ -2,6 +2,6 @@
   "name": "视频下载解析器",
   "filename": "video-catch-default-worker.shortcut",
   "workerEndpoint": "https://api-dev.sopace.top",
-  "templateSha256": "34f2d3c77813a740ae340d902e0a11d8ce14f988332f0797953df07b697d5faa",
-  "sha256": "e49f66b69150488f6f558a0b36e01bd19f017a9a73093aa3614e41826dda5329"
+  "templateSha256": "fe77e06b2d1ae3232cc5f5e465e7a54ec7737354aa4531e38546a55512b98207",
+  "sha256": "0eb5a28a3f5bc5d3ce47abd0d4ab41f7adca10779ca4bd31105b52777b0f38db"
 }
