@@ -120,8 +120,8 @@ export const RandomStringTool: React.FC = () => {
             <CardContent className="min-h-0 flex-1 space-y-5 overflow-auto">
                 <ContentToolbar onClear={() => setOutput('')} status={output ? `${output.length} 字符` : '配置长度后生成'} />
                 <div className="tool-panel flex flex-wrap items-center gap-4 p-4">
-                    <label className="text-sm">{tr("生成长度")}</label>
-                    <input
+                    <label htmlFor="random-length" className="text-sm">{tr("生成长度")}</label>
+                    <input id="random-length"
                         type="number"
                         aria-label={tr("生成长度")}
                         min={1}
@@ -145,12 +145,12 @@ export const RandomStringTool: React.FC = () => {
                 <div className="relative">
                     <textarea
                         readOnly
-                        className="w-full p-4 h-32 bg-slate-100 border rounded-lg text-slate-600 font-mono text-lg break-all"
+                        className="w-full p-4 pr-14 h-32 bg-slate-100 border rounded-lg text-slate-600 font-mono text-lg break-all"
                         value={output}
                         aria-label={tr("生成的字符串")}
                         placeholder={tr("生成的字符串会显示在这里。")}
                     />
-                    <Button
+                    <Button title={tr('复制结果')}
                         size="sm"
                         variant="ghost"
                         className="absolute top-2 right-2"

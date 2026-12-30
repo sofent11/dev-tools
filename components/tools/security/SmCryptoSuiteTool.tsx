@@ -368,8 +368,8 @@ export const SmCryptoSuiteTool: React.FC = () => {
               {sm2Task === 'crypto' ? <div className="p-4 border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-950 space-y-3">
                 <h3 className="text-xs font-bold uppercase text-slate-500">{tr("SM2 文本非对称加解密 (C1C3C2 模式)")}</h3>
                 <div className="space-y-2">
-                  <FieldLabel>{tr("待加密明文 (Plaintext)")}</FieldLabel>
-                  <input
+                  <FieldLabel htmlFor="sm2-plaintext">{tr("待加密明文 (Plaintext)")}</FieldLabel>
+                  <input id="sm2-plaintext"
                     className="w-full p-2.5 border rounded-xl text-xs border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none"
                     value={sm2Plain}
                     onChange={e => setSm2Plain(e.target.value)}
@@ -400,8 +400,8 @@ export const SmCryptoSuiteTool: React.FC = () => {
               </div> : <div className="p-4 border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-950 space-y-4">
               <h3 className="text-xs font-bold uppercase text-slate-500">{tr("SM2 离线数字签名与完整性核验")}</h3>
               <div className="space-y-2">
-                <FieldLabel>{tr("待签署数据 (Message to Sign)")}</FieldLabel>
-                <input
+                <FieldLabel htmlFor="sm2-message">{tr("待签署数据 (Message to Sign)")}</FieldLabel>
+                <input id="sm2-message"
                   className="w-full p-2.5 border rounded-xl text-xs border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none"
                   value={sm2SignPlain}
                   onChange={e => setSm2SignPlain(e.target.value)}
@@ -446,8 +446,8 @@ export const SmCryptoSuiteTool: React.FC = () => {
         {loaded && activeTab === 'sm3' && (
           <div className="flex-1 grid lg:grid-cols-2 gap-5 overflow-auto min-h-0 animate-in fade-in duration-200">
             <div className="flex flex-col gap-1.5 flex-1 min-h-[160px]">
-              <FieldLabel>{tr("输入需要计算的明文")}</FieldLabel>
-              <textarea
+              <FieldLabel htmlFor="sm3-input">{tr("输入需要计算的明文")}</FieldLabel>
+              <textarea id="sm3-input"
                 className="w-full flex-1 p-3 border rounded-2xl font-mono text-xs bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 focus:outline-none resize-none leading-relaxed"
                 value={sm3Input}
                 onChange={e => setSm3Input(e.target.value)}
@@ -477,16 +477,16 @@ export const SmCryptoSuiteTool: React.FC = () => {
           <div className="flex-1 flex flex-col gap-4 overflow-auto min-h-0 animate-in fade-in duration-200">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start flex-none">
               <div className="space-y-1.5">
-                <FieldLabel>{tr("对称密钥 (Key Hex - 32位)")}</FieldLabel>
-                <input
+                <FieldLabel htmlFor="sm4-key">{tr("对称密钥 (Key Hex - 32位)")}</FieldLabel>
+                <input id="sm4-key"
                   className="w-full p-2.5 border rounded-xl font-mono text-xs border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus:outline-none"
                   value={sm4Key}
                   onChange={e => setSm4Key(e.target.value)}
                 />
               </div>
               <div className="space-y-1.5">
-                <FieldLabel>{tr("工作模式 (Cipher Mode)")}</FieldLabel>
-                <select
+                <FieldLabel htmlFor="sm4-mode">{tr("工作模式 (Cipher Mode)")}</FieldLabel>
+                <select id="sm4-mode"
                   className="w-full p-2.5 border rounded-xl text-xs border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus:outline-none"
                   value={sm4Mode}
                   onChange={e => setSm4Mode(e.target.value as 'ecb' | 'cbc')}
@@ -497,8 +497,8 @@ export const SmCryptoSuiteTool: React.FC = () => {
               </div>
               {sm4Mode === 'cbc' && (
                 <div className="space-y-1.5 animate-in slide-in-from-top-1 duration-200">
-                  <FieldLabel>{tr("初始向量 (IV Hex - 32位)")}</FieldLabel>
-                  <input
+                  <FieldLabel htmlFor="sm4-iv">{tr("初始向量 (IV Hex - 32位)")}</FieldLabel>
+                  <input id="sm4-iv"
                     className="w-full p-2.5 border rounded-xl font-mono text-xs border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus:outline-none"
                     value={sm4Iv}
                     onChange={e => setSm4Iv(e.target.value)}
@@ -509,8 +509,8 @@ export const SmCryptoSuiteTool: React.FC = () => {
 
             <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 min-h-0">
               <div className="flex flex-col gap-1.5 min-h-[140px]">
-                <FieldLabel>{tr("对称明文 (Symmetric Plaintext)")}</FieldLabel>
-                <textarea
+                <FieldLabel htmlFor="sm4-plaintext">{tr("对称明文 (Symmetric Plaintext)")}</FieldLabel>
+                <textarea id="sm4-plaintext"
                   className="flex-1 w-full p-2.5 border rounded-xl text-xs bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 focus:outline-none resize-none leading-relaxed"
                   value={sm4Plain}
                   onChange={e => setSm4Plain(e.target.value)}

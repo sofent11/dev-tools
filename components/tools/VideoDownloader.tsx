@@ -711,7 +711,7 @@ export const VideoDownloader: React.FC = () => {
 
       <CardContent className="app-scrollbar min-h-0 flex-1 overflow-auto p-0">
         <div className="grid min-h-full grid-cols-1 lg:grid-cols-[minmax(22rem,0.9fr)_minmax(0,1.4fr)]">
-          <div className="border-b border-slate-200 bg-slate-50/70 p-5 lg:border-b-0 lg:border-r">
+          <div className="border-b border-slate-200 bg-slate-50 p-5 lg:border-b-0 lg:border-r">
             <div className="space-y-4">
               <div>
                 <FieldLabel hint={tr(platformLabels[platform])}>{tr("视频页面或媒体直链")}</FieldLabel>
@@ -745,7 +745,7 @@ export const VideoDownloader: React.FC = () => {
                     {tr("检测")}</Button>
                 </div>
                 <div className={`mt-1 text-[11px] leading-5 ${
-                  workerHealth === 'ready' ? 'text-emerald-700' : workerHealth === 'error' ? 'text-amber-700' : 'text-slate-500'
+                  workerHealth === 'ready' ? 'text-emerald-700 dark:text-emerald-300' : workerHealth === 'error' ? 'text-amber-700 dark:text-amber-300' : 'text-slate-500'
                 }`}>
                   {workerHealthMessage || (workerEndpoint === DEFAULT_WORKER_ENDPOINT
                     ? tr('默认使用 sopace 公共 Worker；您也可以替换为自己的 Cloudflare Worker，建议先点击检测。')
@@ -799,7 +799,7 @@ export const VideoDownloader: React.FC = () => {
                       {tr("下载 .shortcut 文件")}</Button>
                   </a>
                 </div>
-                <div className="mt-2 break-all rounded-lg border border-sky-100 bg-white/70 px-2.5 py-2 font-mono text-[11px] leading-4 text-slate-500">
+                <div className="mt-2 break-all rounded-lg border border-sky-100 bg-white px-2.5 py-2 font-mono text-[11px] leading-4 text-slate-500">
                   {tr("固定调用默认 Worker：")}{DEFAULT_WORKER_ENDPOINT}
                 </div>
                 <p className="mt-2 text-[11px] leading-5 text-slate-500">
@@ -808,10 +808,10 @@ export const VideoDownloader: React.FC = () => {
 
               </details>
               <div className="tool-section overflow-hidden rounded-xl border border-slate-200/80 bg-white/50 p-4 shadow-sm backdrop-blur-sm transition-all duration-300">
-                <button
+                <button aria-expanded={showWorkerInfo}
                   type="button"
                   onClick={() => setShowWorkerInfo(!showWorkerInfo)}
-                  className="flex w-full items-center justify-between text-left text-sm font-semibold text-slate-800 hover:text-slate-900"
+                  className="flex min-h-8 w-full items-center justify-between text-left text-sm font-semibold text-slate-800 hover:text-slate-900"
                 >
                   <span className="flex items-center gap-2">
                     <Cpu className={`h-4 w-4 transition-transform duration-500 ${showWorkerInfo ? 'text-indigo-600 rotate-180' : 'text-slate-500'}`} />
@@ -832,7 +832,7 @@ export const VideoDownloader: React.FC = () => {
                         <div key={item.label} className="rounded-lg border border-slate-200 bg-white p-2.5">
                           <div className="font-semibold text-slate-800">{tr(item.label)}</div>
                           <div className="mt-1 text-slate-600">{tr(item.support)}</div>
-                          <div className="mt-1 text-amber-700">{tr("边界：")}{tr(item.boundary)}</div>
+                          <div className="mt-1 text-amber-700 dark:text-amber-300">{tr("边界：")}{tr(item.boundary)}</div>
                         </div>
                       ))}
                     </div>
@@ -882,11 +882,11 @@ export const VideoDownloader: React.FC = () => {
 
               <details className="tool-panel p-4"><summary className="cursor-pointer text-xs font-semibold text-slate-500 mb-3">{tr("能力矩阵")}</summary><div>
                 <div className="grid gap-2 text-xs text-slate-600">
-                  <div className="flex justify-between gap-3"><span>{tr("媒体直链 / m3u8 / mpd")}</span><strong className="text-emerald-700">{tr("本地可用")}</strong></div>
-                  <div className="flex justify-between gap-3"><span>{tr("页面源码扫描")}</span><strong className="text-emerald-700">{tr("本地可用")}</strong></div>
-                  <div className="flex justify-between gap-3"><span>{tr("Vimeo / Bilibili 公开接口")}</span><strong className="text-amber-700">{tr("受 CORS/权限影响")}</strong></div>
-                  <div className="flex justify-between gap-3"><span>{tr("抖音 / 小红书 / Pinterest")}</span><strong className="text-amber-700">{tr("建议私有 Worker")}</strong></div>
-                  <div className="flex justify-between gap-3"><span>Twitter / X</span><strong className="text-red-700">{tr("纯浏览器不承诺支持")}</strong></div>
+                  <div className="flex justify-between gap-3"><span>{tr("媒体直链 / m3u8 / mpd")}</span><strong className="text-emerald-700 dark:text-emerald-300">{tr("本地可用")}</strong></div>
+                  <div className="flex justify-between gap-3"><span>{tr("页面源码扫描")}</span><strong className="text-emerald-700 dark:text-emerald-300">{tr("本地可用")}</strong></div>
+                  <div className="flex justify-between gap-3"><span>{tr("Vimeo / Bilibili 公开接口")}</span><strong className="text-amber-700 dark:text-amber-300">{tr("受 CORS/权限影响")}</strong></div>
+                  <div className="flex justify-between gap-3"><span>{tr("抖音 / 小红书 / Pinterest")}</span><strong className="text-amber-700 dark:text-amber-300">{tr("建议私有 Worker")}</strong></div>
+                  <div className="flex justify-between gap-3"><span>Twitter / X</span><strong className="text-red-700 dark:text-red-300">{tr("纯浏览器不承诺支持")}</strong></div>
                 </div>
               </div></details>
             </div>

@@ -25,9 +25,9 @@ export const RandomNumberTool: React.FC = () => {
       <CardContent className="grid gap-5 overflow-auto lg:grid-cols-[18rem_1fr]">
         <section className="tool-panel p-4 space-y-4 self-start">
           <div className="flex flex-wrap gap-2">{[[1, 6, tr('骰子')], [0, 1, tr('二选一')], [1, 100, '1–100']].map(([lo,hi,label]) => <Button key={label} size="sm" variant="secondary" onClick={() => { setMin(Number(lo)); setMax(Number(hi)); }}>{label}</Button>)}</div>
-          <div><FieldLabel>{tr("最小值")}</FieldLabel><Input type="number" value={min} onChange={event => setMin(Number(event.target.value))} /></div>
-          <div><FieldLabel>{tr("最大值")}</FieldLabel><Input type="number" value={max} onChange={event => setMax(Number(event.target.value))} /></div>
-          <div><FieldLabel hint="1–500">{tr("数量")}</FieldLabel><Input type="number" min={1} max={500} value={count} onChange={event => setCount(Number(event.target.value))} /></div>
+          <div><FieldLabel htmlFor="random-min">{tr("最小值")}</FieldLabel><Input id="random-min" type="number" value={min} onChange={event => setMin(Number(event.target.value))} /></div>
+          <div><FieldLabel htmlFor="random-max">{tr("最大值")}</FieldLabel><Input id="random-max" type="number" value={max} onChange={event => setMax(Number(event.target.value))} /></div>
+          <div><FieldLabel htmlFor="random-count" hint="1–500">{tr("数量")}</FieldLabel><Input id="random-count" type="number" min={1} max={500} value={count} onChange={event => setCount(Number(event.target.value))} /></div>
           {!valid && <p role="alert" className="text-xs text-red-600">{tr("请输入有效整数范围和 1–500 的数量，范围跨度需小于 2³²。")}</p>}
           <Button className="w-full" disabled={!valid} icon={<RefreshCcw className="h-4 w-4" />} onClick={generate}>{tr("生成随机数")}</Button>
         </section>
@@ -330,15 +330,15 @@ module.exports = router;`);
           </div>
         }
       />
-      <CardContent className="grid min-h-0 flex-1 gap-5 overflow-auto lg:grid-cols-12">
+      <CardContent className="grid min-h-0 flex-1 gap-5 overflow-auto lg:grid-cols-12 lg:grid-rows-[minmax(20rem,1fr)]">
 
         {/* Left Side: Schema Builder (5 cols equivalent) */}
-        <div className="lg:col-span-5 flex flex-col gap-4 min-h-0 border-r border-slate-100 dark:border-slate-800 pr-3">
+        <div className="lg:col-span-5 flex flex-col gap-4 min-w-0 lg:min-h-0 lg:overflow-y-auto lg:border-r border-slate-100 dark:border-slate-800 lg:pr-3">
           <div className="flex items-center justify-between border-b pb-2 dark:border-slate-800">
             <span className="text-xs font-bold text-slate-500 uppercase">{tr("Schema 字段配置")}</span>
             <button
               onClick={addField}
-              className="flex items-center gap-1 py-1 px-2.5 rounded bg-primary-50 text-primary-600 hover:bg-primary-100 text-[10px] font-bold transition-all dark:bg-primary-950/20"
+              className="flex min-h-8 items-center gap-1 rounded bg-primary-50 px-2.5 py-1 text-xs text-primary-600 hover:bg-primary-100 font-bold transition-all dark:bg-primary-950/20"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{tr("添加字段")}</span>
@@ -348,31 +348,31 @@ module.exports = router;`);
           <div className="flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => applyTemplate('users')}>{tr("用户列表模板")}</Button><Button size="sm" variant="secondary" onClick={() => applyTemplate('products')}>{tr("商品列表模板")}</Button></div>
           {validationError && <p role="alert" className="text-xs text-red-600">{validationError}</p>}
           {/* Fields list */}
-          <div className="flex-1 overflow-y-auto space-y-3 pr-1 min-h-[220px]">
-            {fields.map(field => (
+          <div className="flex-1 overflow-y-auto space-y-3 pr-1 min-h-40 max-h-[50vh] lg:max-h-none">
+            {fields.map((field, index) => (
               <div
                 key={field.id}
                 className="p-3 border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50/50 dark:bg-slate-900/20 text-xs space-y-2.5 relative group shadow-inner"
               >
                 <div className="flex gap-2 items-center">
-                  <input
-                    className="flex-1 border-b border-dashed border-slate-200 dark:border-slate-800 bg-transparent font-mono font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:border-primary-500"
+                  <input aria-label={tr('字段名 (key)') + ' ' + (index + 1)}
+                    className="min-w-0 flex-1 border-b border-dashed border-slate-200 dark:border-slate-800 bg-transparent font-mono font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:border-primary-500"
                     value={field.name}
                     onChange={e => updateField(field.id, { name: e.target.value })}
                     placeholder={tr("字段名 (key)")}
                   />
-                  <button
+                  <button title={tr('删除字段') + ' ' + (field.name || index + 1)}
                     onClick={() => deleteField(field.id)}
-                    className="text-slate-400 hover:text-rose-500 transition-colors opacity-70 hover:opacity-100 focus:opacity-100"
+                    className="rounded p-2 text-slate-500 hover:bg-slate-100 hover:text-rose-700"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 text-[10px]">
+                <div className="grid grid-cols-2 gap-2 text-xs">
                   <div>
                     <span className="text-slate-400 block mb-0.5">{tr("类型")}</span>
-                    <select
+                    <select aria-label={tr('类型') + ' ' + (field.name || index + 1)}
                       value={field.type}
                       onChange={e => updateField(field.id, { type: e.target.value as SchemaFieldType })}
                       className="w-full p-1 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded font-semibold"
@@ -390,13 +390,13 @@ module.exports = router;`);
 
                   {field.type === 'number' && (
                     <div className="flex gap-1 items-end">
-                      <input
+                      <input aria-label={tr('最小值') + ' ' + (field.name || index + 1)}
                         type="number" placeholder="min" className="w-full p-1 border rounded text-center"
                         value={field.min ?? 0}
                         onChange={e => updateField(field.id, { min: Number(e.target.value) })}
                       />
                       <span className="text-slate-300 select-none">-</span>
-                      <input
+                      <input aria-label={tr('最大值') + ' ' + (field.name || index + 1)}
                         type="number" placeholder="max" className="w-full p-1 border rounded text-center"
                         value={field.max ?? 100}
                         onChange={e => updateField(field.id, { max: Number(e.target.value) })}
@@ -407,7 +407,7 @@ module.exports = router;`);
                   {field.type === 'enum' && (
                     <div className="col-span-2">
                       <span className="text-slate-400 block mb-0.5">{tr("枚举选项 (逗号隔开)")}</span>
-                      <input
+                      <input aria-label={tr('枚举选项 (逗号隔开)') + ' ' + (field.name || index + 1)}
                         className="w-full p-1 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded font-mono text-[9px]"
                         value={field.options || ''}
                         onChange={e => updateField(field.id, { options: e.target.value })}
@@ -438,8 +438,8 @@ module.exports = router;`);
             </div>
 
             {exportFormat !== 'json' && exportFormat !== 'csv' && <div>
-              <FieldLabel>{tr("API / 数据库表名")}</FieldLabel>
-              <Input
+              <FieldLabel htmlFor="schema-table">{tr("API / 数据库表名")}</FieldLabel>
+              <Input id="schema-table"
                 className="font-mono text-xs font-bold mt-1"
                 value={sqlTableName}
                 onChange={e => setSqlTableName(e.target.value)}
@@ -448,8 +448,8 @@ module.exports = router;`);
             </div>}
 
             <div>
-              <FieldLabel>{tr("生成记录条数")}</FieldLabel>
-              <Input
+              <FieldLabel htmlFor="schema-count">{tr("生成记录条数")}</FieldLabel>
+              <Input id="schema-count"
                 type="number" min={1} max={500}
                 className="mt-1"
                 value={count}
@@ -460,7 +460,7 @@ module.exports = router;`);
         </div>
 
         {/* Right Side: Output area (7 cols equivalent) */}
-        <div className="lg:col-span-7 flex flex-col min-h-0 bg-slate-950 rounded-xl overflow-hidden min-h-[300px]">
+        <div className="lg:col-span-7 flex flex-col bg-slate-950 rounded-xl overflow-hidden min-h-[300px]">
           <div className="bg-slate-900 px-4 py-2 border-b border-slate-800 flex items-center justify-between flex-none">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
               {previewRows.length ? "" + (previewRows.length) + tr(" 条记录 · ") + (generatedFormat.toUpperCase()) + "" : tr('生成结果')}
@@ -469,7 +469,7 @@ module.exports = router;`);
           {output && <div className="flex gap-2 px-4 py-2 bg-slate-900"><Button size="sm" variant={view === 'table' ? 'primary' : 'secondary'} onClick={() => setView('table')}>{tr("表格预览")}</Button><Button size="sm" variant={view === 'code' ? 'primary' : 'secondary'} onClick={() => setView('code')}>{tr("导出代码")}</Button></div>}
           {output && view === 'table' ? <div className="flex-1 overflow-auto bg-white"><table data-i18n-skip className="min-w-full text-left text-xs"><thead className="sticky top-0 bg-slate-50"><tr>{Object.keys(previewRows[0] || {}).map(key => <th key={key} className="p-3 border-b border-slate-200 font-mono">{key}</th>)}</tr></thead><tbody>{previewRows.slice(0,100).map((row,index) => <tr key={index} className="border-b border-slate-100">{Object.entries(row).map(([key,value]) => <td key={key} className="p-3 max-w-60 truncate" title={String(value)}>{value}</td>)}</tr>)}</tbody></table>{previewRows.length > 100 && <p className="p-3 text-xs text-slate-500">{tr("预览显示前 100 条，导出包含全部记录。")}</p>}</div> : <textarea
             readOnly
-            className="flex-1 w-full h-full p-4 font-mono text-xs text-emerald-400 dark:text-emerald-300 bg-transparent border-0 outline-none resize-none leading-relaxed overflow-auto"
+            className="min-h-0 flex-1 w-full p-4 font-mono text-xs text-emerald-400 dark:text-emerald-300 bg-transparent border-0 outline-none resize-none leading-relaxed overflow-auto"
             value={output || '在左侧配置 Schema 字段，点击上方“生成数据”按钮查看结果...'}
             placeholder={tr("生成的假数据在此处呈现")}
           />}

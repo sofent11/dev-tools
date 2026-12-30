@@ -19,7 +19,7 @@ const subTools: SubTool[] = [
   { id: 'random-number', stage: 'supported', name: '随机数生成器', description: '范围随机整数', icon: Binary, component: RandomNumberTool },
   { id: 'lorem', stage: 'supported', name: '占位与 Mock 数据', description: '中英文假文及高级 JSON 结构 API 模拟数据', icon: Wand2, component: LoremIpsumTool },
   { id: 'rmb-uppercase', stage: 'supported', name: '人民币大写', description: '金额转中文大写', icon: WalletCards, component: RmbUppercaseTool },
-  { id: 'qrcode', stage: 'supported', name: '二维码生成', description: '文本/WiFi/名片生成器', icon: QrCode, component: QrCodeTool },
+  { id: 'qrcode', stage: 'supported', name: '二维码生成与识别', description: '生成二维码或上传图片识别内容', icon: QrCode, component: QrCodeTool },
 ];
 
 export const GeneratorUtilityStudio: React.FC = () => { useLocaleRender(); return (

@@ -220,13 +220,13 @@ export const DiffViewer: React.FC = () => {
                     <div key={idx} className="flex hover:bg-slate-900/30 py-0.5 transition-colors group">
                       {/* Left: Original Line */}
                       <div className="w-1/2 flex border-r border-slate-900 pr-2">
-                        <span className="w-10 text-right pr-3 text-slate-600 select-none text-[10px] leading-5">{row.left?.lineNum}</span>
-                        <pre className="text-slate-400 flex-1 whitespace-pre break-all overflow-hidden pl-3">{row.left?.value || ' '}</pre>
+                        <span className="w-10 text-right pr-3 text-slate-400 select-none text-[11px] leading-5">{row.left?.lineNum}</span>
+                        <pre className="text-slate-400 flex-1 min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] pl-3">{row.left?.value || ' '}</pre>
                       </div>
                       {/* Right: Modified Line */}
                       <div className="w-1/2 flex pl-2">
-                        <span className="w-10 text-right pr-3 text-slate-600 select-none text-[10px] leading-5">{row.right?.lineNum}</span>
-                        <pre className="text-slate-400 flex-1 whitespace-pre break-all overflow-hidden pl-3">{row.right?.value || ' '}</pre>
+                        <span className="w-10 text-right pr-3 text-slate-400 select-none text-[11px] leading-5">{row.right?.lineNum}</span>
+                        <pre className="text-slate-400 flex-1 min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] pl-3">{row.right?.value || ' '}</pre>
                       </div>
                     </div>
                   );
@@ -235,8 +235,8 @@ export const DiffViewer: React.FC = () => {
                     <div key={idx} className="flex bg-slate-900/10 py-0.5 group">
                       {/* Left: Modified Original (Removed word highlights) */}
                       <div className="w-1/2 flex bg-rose-950/20 hover:bg-rose-950/30 border-r border-slate-900 border-l-2 border-rose-500 pr-2 transition-colors">
-                        <span className="w-10 text-right pr-3 text-rose-500/70 select-none text-[10px] leading-5">{row.left?.lineNum}</span>
-                        <div className="text-rose-200/90 flex-1 whitespace-pre break-all overflow-hidden pl-3 leading-5">
+                        <span className="w-10 text-right pr-3 text-rose-300 select-none text-[11px] leading-5">{row.left?.lineNum}</span>
+                        <div className="text-rose-200/90 flex-1 min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] pl-3 leading-5">
                           {row.left?.tokens?.map((tok, tIdx) => (
                             <span
                               key={tIdx}
@@ -249,8 +249,8 @@ export const DiffViewer: React.FC = () => {
                       </div>
                       {/* Right: Modified Target (Added word highlights) */}
                       <div className="w-1/2 flex bg-emerald-950/15 hover:bg-emerald-950/25 border-l-2 border-emerald-500 pl-2 transition-colors">
-                        <span className="w-10 text-right pr-3 text-emerald-500/70 select-none text-[10px] leading-5">{row.right?.lineNum}</span>
-                        <div className="text-emerald-200/90 flex-1 whitespace-pre break-all overflow-hidden pl-3 leading-5">
+                        <span className="w-10 text-right pr-3 text-emerald-300 select-none text-[11px] leading-5">{row.right?.lineNum}</span>
+                        <div className="text-emerald-200/90 flex-1 min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] pl-3 leading-5">
                           {row.right?.tokens?.map((tok, tIdx) => (
                             <span
                               key={tIdx}
@@ -268,8 +268,8 @@ export const DiffViewer: React.FC = () => {
                     <div key={idx} className="flex bg-rose-950/15 hover:bg-rose-950/25 py-0.5 group">
                       {/* Left: Removed line */}
                       <div className="w-1/2 flex border-r border-slate-900 border-l-2 border-rose-500 pr-2 transition-colors">
-                        <span className="w-10 text-right pr-3 text-rose-500/70 select-none text-[10px] leading-5">{row.left?.lineNum}</span>
-                        <pre className="text-rose-300/80 flex-1 whitespace-pre break-all overflow-hidden pl-3 pl-3">{row.left?.value || ' '}</pre>
+                        <span className="w-10 text-right pr-3 text-rose-300 select-none text-[11px] leading-5">{row.left?.lineNum}</span>
+                        <pre className="text-rose-300/80 flex-1 min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] pl-3">{row.left?.value || ' '}</pre>
                       </div>
                       {/* Right: Gap */}
                       <div className="w-1/2 flex pl-2 bg-slate-900/10 select-none opacity-20">
@@ -288,8 +288,8 @@ export const DiffViewer: React.FC = () => {
                       </div>
                       {/* Right: Added line */}
                       <div className="w-1/2 flex border-l-2 border-emerald-500 pl-2 transition-colors">
-                        <span className="w-10 text-right pr-3 text-emerald-500/70 select-none text-[10px] leading-5">{row.right?.lineNum}</span>
-                        <pre className="text-emerald-300/80 flex-1 whitespace-pre break-all overflow-hidden pl-3">{row.right?.value || ' '}</pre>
+                        <span className="w-10 text-right pr-3 text-emerald-300 select-none text-[11px] leading-5">{row.right?.lineNum}</span>
+                        <pre className="text-emerald-300/80 flex-1 min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] pl-3">{row.right?.value || ' '}</pre>
                       </div>
                     </div>
                   );
@@ -303,10 +303,10 @@ export const DiffViewer: React.FC = () => {
                 if (row.type === 'unchanged') {
                   return (
                     <div key={idx} className="flex hover:bg-slate-900/30 py-0.5 transition-colors group">
-                      <span className="w-8 text-right pr-3 text-slate-600 select-none text-[10px] leading-5">{row.left?.lineNum}</span>
-                      <span className="w-8 text-right pr-3 text-slate-600 select-none text-[10px] leading-5">{row.right?.lineNum}</span>
+                      <span className="w-8 text-right pr-3 text-slate-400 select-none text-[11px] leading-5">{row.left?.lineNum}</span>
+                      <span className="w-8 text-right pr-3 text-slate-400 select-none text-[11px] leading-5">{row.right?.lineNum}</span>
                       <span className="w-6 text-center text-slate-700 select-none leading-5"> </span>
-                      <pre className="text-slate-400 pl-3 border-l border-slate-800/80 flex-1 whitespace-pre break-all overflow-hidden leading-5">{row.left?.value}</pre>
+                      <pre className="text-slate-400 pl-3 border-l border-slate-800/80 flex-1 min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] leading-5">{row.left?.value}</pre>
                     </div>
                   );
                 } else if (row.type === 'modified') {
@@ -314,10 +314,10 @@ export const DiffViewer: React.FC = () => {
                     <React.Fragment key={idx}>
                       {/* Red line */}
                       <div className="flex bg-rose-950/20 hover:bg-rose-950/30 border-l-2 border-rose-500 py-0.5 transition-colors">
-                        <span className="w-8 text-right pr-3 text-rose-500/70 select-none text-[10px] leading-5">{row.left?.lineNum}</span>
+                        <span className="w-8 text-right pr-3 text-rose-300 select-none text-[11px] leading-5">{row.left?.lineNum}</span>
                         <span className="w-8 text-right pr-3 text-transparent select-none text-[10px] leading-5">-</span>
                         <span className="w-6 text-center text-rose-500 font-bold select-none leading-5">-</span>
-                        <div className="text-rose-200/90 pl-3 border-l border-rose-950/50 flex-1 whitespace-pre break-all overflow-hidden leading-5">
+                        <div className="text-rose-200/90 pl-3 border-l border-rose-950/50 flex-1 min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] leading-5">
                           {row.left?.tokens?.map((tok, tIdx) => (
                             <span
                               key={tIdx}
@@ -331,9 +331,9 @@ export const DiffViewer: React.FC = () => {
                       {/* Green line */}
                       <div className="flex bg-emerald-950/15 hover:bg-emerald-950/25 border-l-2 border-emerald-500 py-0.5 transition-colors">
                         <span className="w-8 text-right pr-3 text-transparent select-none text-[10px] leading-5">-</span>
-                        <span className="w-8 text-right pr-3 text-emerald-500/70 select-none text-[10px] leading-5">{row.right?.lineNum}</span>
+                        <span className="w-8 text-right pr-3 text-emerald-300 select-none text-[11px] leading-5">{row.right?.lineNum}</span>
                         <span className="w-6 text-center text-emerald-500 font-bold select-none leading-5">+</span>
-                        <div className="text-emerald-200/90 pl-3 border-l border-emerald-950/50 flex-1 whitespace-pre break-all overflow-hidden leading-5">
+                        <div className="text-emerald-200/90 pl-3 border-l border-emerald-950/50 flex-1 min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] leading-5">
                           {row.right?.tokens?.map((tok, tIdx) => (
                             <span
                               key={tIdx}
@@ -349,19 +349,19 @@ export const DiffViewer: React.FC = () => {
                 } else if (row.type === 'removed') {
                   return (
                     <div key={idx} className="flex bg-rose-950/15 hover:bg-rose-950/25 border-l-2 border-rose-500 py-0.5 transition-colors group">
-                      <span className="w-8 text-right pr-3 text-rose-500/70 select-none text-[10px] leading-5">{row.left?.lineNum}</span>
+                      <span className="w-8 text-right pr-3 text-rose-300 select-none text-[11px] leading-5">{row.left?.lineNum}</span>
                       <span className="w-8 text-right pr-3 text-transparent select-none text-[10px] leading-5">-</span>
                       <span className="w-6 text-center text-rose-500 font-bold select-none leading-5">-</span>
-                      <pre className="text-rose-300/80 pl-3 border-l border-rose-950/50 flex-1 whitespace-pre break-all overflow-hidden leading-5">{row.left?.value}</pre>
+                      <pre className="text-rose-300/80 pl-3 border-l border-rose-950/50 flex-1 min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] leading-5">{row.left?.value}</pre>
                     </div>
                   );
                 } else {
                   return (
                     <div key={idx} className="flex bg-emerald-950/10 hover:bg-emerald-950/20 border-l-2 border-emerald-500 py-0.5 transition-colors group">
                       <span className="w-8 text-right pr-3 text-transparent select-none text-[10px] leading-5">-</span>
-                      <span className="w-8 text-right pr-3 text-emerald-500/70 select-none text-[10px] leading-5">{row.right?.lineNum}</span>
+                      <span className="w-8 text-right pr-3 text-emerald-300 select-none text-[11px] leading-5">{row.right?.lineNum}</span>
                       <span className="w-6 text-center text-emerald-500 font-bold select-none leading-5">+</span>
-                      <pre className="text-emerald-300/80 pl-3 border-l border-emerald-950/50 flex-1 whitespace-pre break-all overflow-hidden leading-5">{row.right?.value}</pre>
+                      <pre className="text-emerald-300/80 pl-3 border-l border-emerald-950/50 flex-1 min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] leading-5">{row.right?.value}</pre>
                     </div>
                   );
                 }

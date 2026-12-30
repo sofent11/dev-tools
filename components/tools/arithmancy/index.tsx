@@ -229,28 +229,28 @@ export const ArithmancyTool: React.FC = () => {
               </div>
               <div className="space-y-4">
                 <div>
-                  <FieldLabel>{tr("出生日期")}</FieldLabel>
-                  <Input type="date" value={birthDate} onChange={event => setBirthDate(event.target.value)} />
+                  <FieldLabel htmlFor="birth-date">{tr("出生日期")}</FieldLabel>
+                  <Input id="birth-date" type="date" value={birthDate} onChange={event => setBirthDate(event.target.value)} />
                 </div>
                 <div>
-                  <FieldLabel hint={tr("中文姓名请用拼音或英文输入。")}>{tr("姓名或拼音")}</FieldLabel>
-                  <Input
+                  <FieldLabel htmlFor="birth-name" hint={tr("中文姓名请用拼音或英文输入。")}>{tr("姓名或拼音")}</FieldLabel>
+                  <Input id="birth-name"
                     value={name}
                     onChange={event => setName(event.target.value)}
                     placeholder="Harry Potter"
                   />
                 </div>
                 <details><summary className="cursor-pointer text-xs font-semibold text-slate-600">{tr("问题、年份与关系分析")}</summary><div className="space-y-4 mt-4"><div>
-                  <FieldLabel>{tr("问题关键词")}</FieldLabel>
-                  <Input
+                  <FieldLabel htmlFor="birth-keyword">{tr("问题关键词")}</FieldLabel>
+                  <Input id="birth-keyword"
                     value={keyword}
                     onChange={event => setKeyword(event.target.value)}
                     placeholder="friendship / career / change"
                   />
                 </div>
                 <div>
-                  <FieldLabel>{tr("目标年份")}</FieldLabel>
-                  <Input
+                  <FieldLabel htmlFor="birth-year">{tr("目标年份")}</FieldLabel>
+                  <Input id="birth-year"
                     type="number"
                     min="1"
                     max="9999"
@@ -259,8 +259,8 @@ export const ArithmancyTool: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <FieldLabel hint={tr("用于计算关系主题数字。")}>{tr("兼容对象姓名")}</FieldLabel>
-                  <Input
+                  <FieldLabel htmlFor="birth-partner" hint={tr("用于计算关系主题数字。")}>{tr("兼容对象姓名")}</FieldLabel>
+                  <Input id="birth-partner"
                     value={partnerName}
                     onChange={event => setPartnerName(event.target.value)}
                     placeholder="Hermione Granger"
@@ -339,7 +339,7 @@ export const ArithmancyTool: React.FC = () => {
 
           </details>
           <details className="tool-panel p-4"><summary className="cursor-pointer text-sm font-semibold">{t('报告预览')}</summary><div className="mt-4">
-            <Textarea readOnly value={report} className="min-h-40 resize-none bg-white font-mono text-xs dark:bg-slate-900" />
+            <Textarea aria-label={t('报告预览')} readOnly value={report} className="min-h-40 resize-none bg-white font-mono text-xs dark:bg-slate-900" />
           </div></details>
         </div>
       </CardContent>

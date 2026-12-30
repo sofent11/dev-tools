@@ -35,7 +35,7 @@ export const ContentEditor: React.FC<{
   const { copied, copy } = useCopyToClipboard(value);
   const editorId = React.useId();
   return (
-    <section className="flex min-w-0 flex-col gap-2">
+    <section className="content-editor flex min-w-0 flex-col gap-2">
       <div className="flex min-h-8 shrink-0 flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2"><label htmlFor={editorId} className="text-sm font-semibold text-slate-800">{tr(label)}</label><span className="font-mono text-[11px] text-slate-400">{value.length.toLocaleString()}{tr("字符")}</span></div>
         <div className="flex flex-wrap items-center gap-1">

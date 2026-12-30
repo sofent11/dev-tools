@@ -385,8 +385,8 @@ export const JwtTool: React.FC = () => {
       <CardHeader title={tr("JWT 解析与签名调试")} description={tr("先查看 Header、Payload 与时间声明，再按需验证签名或编辑后重签。")} />
       <CardContent className="flex-1 overflow-auto space-y-6">
         <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-350 mb-1">{tr("Encoded Token (输入或由下方 re-sign 实时生成)")}</label>
-          <textarea
+          <label htmlFor="jwt-token" className="block text-sm font-medium text-slate-700 dark:text-slate-350 mb-1">{tr("Encoded Token (输入或由下方 re-sign 实时生成)")}</label>
+          <textarea id="jwt-token"
             className="w-full h-24 p-3 font-mono text-sm bg-slate-50 border border-slate-200 rounded-lg resize-none focus:outline-none focus:ring-2 dark:bg-slate-900 dark:text-slate-100 border-slate-200 focus:ring-primary-200"
             placeholder="eyJh..."
             value={token}
@@ -425,16 +425,16 @@ export const JwtTool: React.FC = () => {
         {/* Editable Headers & Payload */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-350 mb-1">{tr("Header (可在此处直接修改 JSON 并重签)")}</label>
-            <textarea
+            <label htmlFor="jwt-header" className="block text-sm font-medium text-slate-700 dark:text-slate-350 mb-1">{tr("Header (可在此处直接修改 JSON 并重签)")}</label>
+            <textarea id="jwt-header"
               className="w-full h-48 p-3 font-mono text-xs bg-slate-900 text-green-400 rounded-lg overflow-auto border border-slate-700 focus:outline-none focus:border-green-500 resize-none leading-relaxed"
               value={headerInput}
               onChange={e => setHeaderInput(e.target.value)}
             />
           </div>
           <div>
-             <label className="block text-sm font-medium text-slate-700 dark:text-slate-350 mb-1">{tr("Payload (可在此处直接修改 JSON 并重签)")}</label>
-             <textarea
+             <label htmlFor="jwt-payload" className="block text-sm font-medium text-slate-700 dark:text-slate-350 mb-1">{tr("Payload (可在此处直接修改 JSON 并重签)")}</label>
+             <textarea id="jwt-payload"
               className="w-full h-48 p-3 font-mono text-xs bg-slate-900 text-blue-400 rounded-lg overflow-auto border border-slate-700 focus:outline-none focus:border-blue-500 resize-none leading-relaxed"
               value={payloadInput}
               onChange={e => setPayloadInput(e.target.value)}
@@ -562,8 +562,8 @@ export const UuidTool: React.FC = () => {
       />
       <CardContent className="flex-1 overflow-auto space-y-4">
         <div className="tool-panel flex flex-wrap items-center gap-4 p-4">
-            <label className="text-sm font-medium text-slate-700">{tr("数量:")}</label>
-            <input
+            <label htmlFor="uuid-count" className="text-sm font-medium text-slate-700">{tr("数量:")}</label>
+            <input id="uuid-count"
               type="number"
               min="1"
               max="100"
@@ -584,7 +584,7 @@ export const UuidTool: React.FC = () => {
           {uuids.map((uuid, idx) => (
             <div key={idx} className="tool-panel group flex items-center gap-2 p-3 transition-colors hover:border-primary-200">
               <code className="flex-1 break-all font-mono text-slate-700">{formatUuid(uuid)}</code>
-              <Button
+              <Button title={tr('复制') + ' UUID ' + (idx + 1)}
                 variant="ghost"
                 size="sm"
                 onClick={() => copyToClipboard(formatUuid(uuid), idx)}
@@ -646,7 +646,7 @@ export const HashTool: React.FC = () => {
         <div className="space-y-1">
             <div className="flex justify-between items-end">
                 <label className="text-xs font-semibold text-slate-500 uppercase">{label}</label>
-                <button disabled={!val} onClick={doCopy} className="disabled:opacity-40 text-xs text-primary-600 hover:text-primary-800 flex items-center gap-1">
+                <button disabled={!val} onClick={doCopy} className="min-h-8 px-2 rounded hover:bg-slate-100 disabled:opacity-40 text-xs text-primary-600 hover:text-primary-800 flex items-center gap-1">
                     {c ? <><Check className="w-3 h-3"/>{tr("已复制")}</> : <><Copy className="w-3 h-3"/>{tr("复制")}</>}
                 </button>
             </div>
@@ -662,8 +662,8 @@ export const HashTool: React.FC = () => {
       <CardHeader title={tr("Hash 生成器")} description={tr("生成文本的 MD5、SHA1、SHA256、SHA512 哈希值。")} />
       <CardContent className="flex-1 grid gap-5 overflow-auto lg:grid-cols-2">
         <div className="space-y-3">
-          <label className="block text-sm font-medium text-slate-700 mb-1">{tr("输入文本")}</label>
-          <textarea
+          <label htmlFor="hash-text" className="block text-sm font-medium text-slate-700 mb-1">{tr("输入文本")}</label>
+          <textarea id="hash-text"
             className="w-full min-h-64 p-3 font-mono text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-200 resize-y"
             placeholder={tr("在此输入...")}
             value={input}
@@ -720,8 +720,8 @@ export const HmacTool: React.FC = () => {
          <CardHeader title={tr("HMAC-SHA256 计算")} description={tr("输入消息和密钥，即时生成十六进制签名。")} />
          <CardContent className="grid gap-5 overflow-auto lg:grid-cols-2">
             <div className="tool-panel p-4 space-y-4"><div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Secret Key</label>
-                <input
+                <label htmlFor="hmac-secret" className="block text-sm font-medium text-slate-700 mb-1">Secret Key</label>
+                <input id="hmac-secret"
                     className="w-full p-2 border rounded"
                     value={secret}
                     onChange={e => setSecret(e.target.value)}
@@ -729,8 +729,8 @@ export const HmacTool: React.FC = () => {
                 />
             </div>
             <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Message</label>
-                <textarea
+                <label htmlFor="hmac-message" className="block text-sm font-medium text-slate-700 mb-1">Message</label>
+                <textarea id="hmac-message"
                     className="w-full h-24 p-2 border rounded resize-none"
                     value={input}
                     onChange={e => setInput(e.target.value)}
@@ -738,15 +738,15 @@ export const HmacTool: React.FC = () => {
                 />
             </div>
             </div><div className="tool-panel p-4 space-y-3">
-                 <label className="block text-sm font-medium text-slate-700 mb-1">HMAC-SHA256</label>
+                 <label htmlFor="hmac-result" className="block text-sm font-medium text-slate-700 mb-1">HMAC-SHA256</label>
                  <div className="relative">
-                     <textarea
+                     <textarea id="hmac-result"
                         readOnly
-                        className="w-full h-24 p-2 bg-slate-100 border rounded resize-none text-slate-700 font-mono"
+                        className="w-full h-24 p-2 pr-14 bg-slate-100 border rounded resize-none text-slate-700 font-mono"
                         value={hmac}
                         placeholder={tr("输入消息与密钥后，签名会在这里显示。")}
                      />
-                     <Button
+                     <Button title={tr('复制') + ' HMAC-SHA256'}
                         size="sm"
                         variant="ghost"
                         className="absolute top-2 right-2"
@@ -884,13 +884,13 @@ export const PasswordGenTool: React.FC = () => {
             <CardContent className="flex-1 overflow-auto space-y-6">
                 <RuntimeAssetStatusPanel state={zxcvbnRuntimeState} onRetry={loadZxcvbn} compact />
                 <div className="relative">
-                    <input
+                    <input aria-label={tr('密码')}
                         type="text"
                         value={password}
                         onChange={e => setPassword(e.target.value)}
-                        className="tool-panel flex min-h-[4.5rem] w-full items-center justify-center break-all p-4 text-center font-mono text-xl md:text-2xl tracking-normal text-slate-950 focus:outline-none focus:ring-2 focus:ring-primary-200 bg-white"
+                        className="tool-panel flex min-h-[4.5rem] w-full items-center justify-center break-all p-4 pr-14 text-center font-mono text-xl md:text-2xl tracking-normal text-slate-950 focus:outline-none focus:ring-2 focus:ring-primary-200 bg-white"
                     />
-                    <Button
+                    <Button title={tr('复制密码')}
                         size="sm"
                         variant="ghost"
                         className="absolute top-2 right-2 bg-white/70 backdrop-blur"
@@ -905,10 +905,10 @@ export const PasswordGenTool: React.FC = () => {
                     <div className="tool-panel p-4 space-y-4">
                         <div className="flex flex-wrap gap-2">{[12, 16, 24, 32].map(value => <Button key={value} size="sm" variant={length === value ? 'primary' : 'secondary'} onClick={() => handleLengthChange(value)}>{value}</Button>)}</div>
                         <div>
-                             <label className="flex justify-between text-sm font-semibold text-slate-700 mb-2">
+                             <label htmlFor="password-length" className="flex justify-between text-sm font-semibold text-slate-700 mb-2">
                                  <span>{tr("密码长度:")}{length}</span>
                              </label>
-                             <input
+                             <input id="password-length"
                                 type="range"
                                 min="6"
                                 max="64"
@@ -963,7 +963,7 @@ export const PasswordGenTool: React.FC = () => {
                                     </div>
                                     <div>
                                         <div className="text-[10px] font-bold text-slate-400 uppercase">{tr("高速离线哈希攻击")}</div>
-                                        <span className="font-semibold text-rose-600 dark:text-rose-400">
+                                        <span className="font-semibold text-rose-700 dark:text-rose-400">
                                             {entropyResult.crack_times_display?.offline_fast_hashing_1e10_per_second || tr('即刻')}
                                         </span>
                                     </div>
@@ -1367,20 +1367,20 @@ export const PgpKeymasterTool: React.FC = () => {
             {/* Gen Left Form */}
             <div className="space-y-4">
               <div>
-                <FieldLabel>{tr("用户名 / UID")}</FieldLabel>
-                <Input value={genName} onChange={e => setGenName(e.target.value)} placeholder="Alice Vance" />
+                <FieldLabel htmlFor="pgp-name">{tr("用户名 / UID")}</FieldLabel>
+                <Input id="pgp-name" value={genName} onChange={e => setGenName(e.target.value)} placeholder="Alice Vance" />
               </div>
               <div>
-                <FieldLabel>{tr("邮箱 (Email)")}</FieldLabel>
-                <Input value={genEmail} onChange={e => setGenEmail(e.target.value)} placeholder="alice@dev.com" />
+                <FieldLabel htmlFor="pgp-email">{tr("邮箱 (Email)")}</FieldLabel>
+                <Input id="pgp-email" value={genEmail} onChange={e => setGenEmail(e.target.value)} placeholder="alice@dev.com" />
               </div>
               <div>
-                <FieldLabel>{tr("私钥保护密码 (Passphrase)")}</FieldLabel>
-                <Input type="password" value={genPassphrase} onChange={e => setGenPassphrase(e.target.value)} placeholder={tr("守护您的私钥...")} />
+                <FieldLabel htmlFor="pgp-passphrase">{tr("私钥保护密码 (Passphrase)")}</FieldLabel>
+                <Input id="pgp-passphrase" type="password" value={genPassphrase} onChange={e => setGenPassphrase(e.target.value)} placeholder={tr("守护您的私钥...")} />
               </div>
               <div>
-                <FieldLabel>{tr("算法类型 (Key Type)")}</FieldLabel>
-                <Select value={genKeyType} onChange={e => setGenKeyType(e.target.value)}>
+                <FieldLabel htmlFor="pgp-algorithm">{tr("算法类型 (Key Type)")}</FieldLabel>
+                <Select id="pgp-algorithm" value={genKeyType} onChange={e => setGenKeyType(e.target.value)}>
                   <option value="ecc">{tr("ECC (Curve25519) - 极速/轻量")}</option>
                   <option value="2048">{tr("RSA-2048 - 传统兼容")}</option>
                   <option value="4096">{tr("RSA-4096 - 超高安全强度")}</option>

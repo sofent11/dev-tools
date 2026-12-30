@@ -34,10 +34,10 @@ export const OpenJsonIn: React.FC<{
   return <select className="max-w-full rounded border px-2 py-1 text-xs" aria-label={t('用其他工具打开')} value="" onChange={event => {
     const target = destinations.find(item => ('side' in item ? item.side : item.tab) === event.target.value);
     if (!target) return;
-    navigate('data-format-studio', target.tab, {
+    navigate('data-format-studio', target.tab, { incoming: {
       text, source, sensitive: source === 'http' || !!sensitive, version: ++snapshotVersion,
       side: 'side' in target ? target.side : undefined,
-    });
+    } });
   }}>
     <option disabled value="">{t('用其他工具打开')}</option>
     {destinations.filter(item => item.tab !== source).map(item => {

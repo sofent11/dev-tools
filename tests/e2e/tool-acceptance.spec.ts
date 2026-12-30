@@ -187,8 +187,8 @@ test('HMAC output follows the current local test message', async ({ page }) => {
 
 test('Basic Auth encodes UTF-8 form fields without sending them', async ({ page }) => {
   await open(page, 'basic-auth');
-  await page.locator('main input:not([type=password])').fill('测试');
-  await page.locator('main input[type=password]').fill('fixture');
+  await page.getByLabel('用户名', { exact: true }).fill('测试');
+  await page.getByLabel('密码', { exact: true }).fill('fixture');
   await expect(page.locator('main')).toContainText('Authorization: Basic ' + Buffer.from('测试:fixture').toString('base64'));
 });
 

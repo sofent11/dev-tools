@@ -173,7 +173,7 @@ const SegmentedControl = <T extends string>({
           onClick={() => onChange(option.value)}
         >
           <span className="block truncate">{tr(option.label)}</span>
-          {option.hint && <span className="mt-0.5 block truncate text-[10px] font-medium opacity-70">{tr(option.hint)}</span>}
+          {option.hint && <span className="mt-0.5 block text-[11px] font-medium">{tr(option.hint)}</span>}
         </button>
       ))}
     </div>

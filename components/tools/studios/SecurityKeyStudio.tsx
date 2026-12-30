@@ -15,7 +15,7 @@ const SmCryptoSuiteTool = lazyNamed(() => import('../SecurityTools'), 'SmCryptoS
 
 const subTools: SubTool[] = [
   { id: 'jwt', stage: 'supported', name: 'JWT 解析', description: '载荷与时间声明', icon: Shield, component: JwtTool },
-  { id: 'hash', stage: 'supported', name: 'Hash 生成', description: 'SHA1, SHA256, SHA512', icon: Hash, component: HashTool },
+  { id: 'hash', stage: 'supported', name: 'Hash 生成', description: 'MD5, SHA1, SHA256, SHA512', icon: Hash, component: HashTool },
   { id: 'hmac', stage: 'supported', name: 'HMAC 计算', description: 'HMAC-SHA256 计算', icon: Shield, component: HmacTool },
   { id: 'password', stage: 'supported', name: '密码生成', description: '高强度随机密码与强度审计', icon: KeyRound, component: PasswordGenTool },
   { id: 'basic-auth', stage: 'supported', name: 'Basic Auth 生成器', description: 'Authorization Header', icon: KeyRound, component: BasicAuthTool },

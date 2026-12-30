@@ -15,7 +15,7 @@ const VideoDownloader = lazyNamed(() => import('../VideoDownloader'), 'VideoDown
 const VisualCentroidTool = lazyNamed(() => import('../images/VisualCentroidTool'), 'VisualCentroidTool');
 
 const subTools: SubTool[] = [
-  { id: 'image', stage: 'supported', name: '图片压缩/转换', description: '压缩 / 格式转换', icon: Image, component: ImageTools },
+  { id: 'image', stage: 'supported', name: '图片压缩/转换', description: '压缩、格式转换、表情包拆分与矢量化', icon: Image, component: ImageTools },
   { id: 'background-removal', stage: 'supported', name: '色键抠图与精修', description: '背景色去除、画笔擦除与恢复', icon: Scissors, component: BackgroundRemoval },
   { id: 'image-base64', stage: 'supported', name: '图片转 Base64', description: '图片 Data URL', icon: Images, component: ImageToBase64Tool },
   { id: 'image-colors', stage: 'supported', name: '图片颜色提取', description: '主色与色板', icon: Palette, component: ImageColorExtractTool },

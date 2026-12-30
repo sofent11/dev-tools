@@ -1,6 +1,6 @@
 import { findByteHighlights } from './binarySearchCore';
 import { translateUi as tr, useLocaleRender } from '../../../src/i18n/render';
-import React, { useMemo, useState, useEffect, useRef } from 'react';
+import React, { useMemo, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Download, Upload, Search, ShieldAlert, Cpu } from 'lucide-react';
 import { ScratchpadPicker, isScratchpadBinaryLike } from '../shared/ScratchpadControls';
 import { notifyToast } from '../shared/notifyToast';
@@ -8,7 +8,8 @@ import { Card, CardContent } from '../../ui/Card';
 import { Button } from '../../ui/Button';
 import { ContentToolbar } from '../shared/ContentWorkflow';
 
-// --- Binary Hex Viewer & Magic-Number File Analyzer ---
+const printable = (byte: number) => byte >= 32 && byte <= 126 ? String.fromCharCode(byte) : '.';
+const rowLayout = (width: number) => width >= 864 ? 'wide' : width >= 480 ? 'medium' : width >= 268 ? 'small' : 'narrow';
 
 export const BinaryHexViewerTool: React.FC = () => {
   useLocaleRender();
@@ -49,6 +50,7 @@ export const BinaryHexViewerTool: React.FC = () => {
     }
 
     if (version !== loadVersion.current) return;
+    setOffsetInput(''); setOffsetError('');
     setFileName(name);
     setFileSize(uint8.length);
     setSelectedIdx(null);
@@ -59,19 +61,83 @@ export const BinaryHexViewerTool: React.FC = () => {
 
   // Grid Pagination
   const [currentPage, setCurrentPage] = useState(0);
-  const pageSize = 512; // 32 rows of 16 bytes each
+  const pageSize = 512;
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
 
   // High-frequency Search matching
   const [searchQuery, setSearchQuery] = useState('');
   const [offsetInput, setOffsetInput] = useState('');
   const [offsetError, setOffsetError] = useState('');
-  const [matches, setMatches] = useState<Set<number>>(new Set());
+  const matches = useMemo(() => fileData && searchQuery.trim()
+    ? findByteHighlights(fileData, searchQuery) : new Set<number>(), [fileData, searchQuery]);
+  const grid = useRef<HTMLTableElement>(null);
+
+  const viewport = useRef<HTMLDivElement>(null);
+  const [layout, setLayout] = useState('wide');
+  const columns = layout === 'wide' ? 16 : layout === 'narrow' ? 4 : 8;
+  const stacked = layout === 'small' || layout === 'narrow';
+  const restoreByte = useRef<string | undefined>(undefined);
+
+  // The workspace also changes width when the sidebar is collapsed. Keep
+  // offsets, page boundaries and keyboard focus stable while rows reflow.
+  useLayoutEffect(() => {
+    const panel = viewport.current;
+    if (!panel) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const next = rowLayout(entry.contentRect.width);
+      if (next === layout) return;
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && panel.contains(active)) restoreByte.current = active.dataset.offset;
+      setLayout(next);
+    });
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [fileData, layout]);
+
+  useLayoutEffect(() => {
+    if (restoreByte.current === undefined) return;
+    const button = grid.current?.querySelector<HTMLButtonElement>('[data-offset="' + restoreByte.current + '"]');
+    restoreByte.current = undefined;
+    button?.focus({ preventScroll: true });
+    button?.scrollIntoView({ block: 'nearest' });
+  }, [layout]);
+
+  const goToByte = (offset: number, focus = false) => {
+    if (!fileData || offset < 0 || offset >= fileData.length) return;
+    setSelectedIdx(offset);
+    setCurrentPage(Math.floor(offset / pageSize));
+    setOffsetError('');
+    requestAnimationFrame(() => {
+      const cell = grid.current?.querySelector<HTMLButtonElement>('[data-offset="' + offset + '"]');
+      if (focus) cell?.focus({ preventScroll: true });
+      cell?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+  };
+  const jump = () => {
+    const offset = Number(offsetInput);
+    if (!fileData || !offsetInput.trim() || !Number.isInteger(offset) || offset < 0 || offset >= fileData.length) {
+      setOffsetError('偏移量超出文件范围。');
+      return;
+    }
+    goToByte(offset);
+  };
+  const navigateBytes = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (!fileData || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const row = index - index % columns;
+    const targets: Record<string, number> = {
+      ArrowUp: index - columns, ArrowDown: index + columns, ArrowLeft: index - 1, ArrowRight: index + 1,
+      Home: row, End: Math.min(row + columns - 1, fileData.length - 1),
+    };
+    if (!Object.hasOwn(targets, event.key)) return;
+    event.preventDefault();
+    goToByte(targets[event.key], true);
+  };
 
   // Handle local file uploads
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.currentTarget.value = '';
     processFile(file);
   };
 
@@ -88,6 +154,7 @@ export const BinaryHexViewerTool: React.FC = () => {
     reader.onload = () => {
       if (version !== loadVersion.current || !(reader.result instanceof ArrayBuffer)) return;
       const uint8 = new Uint8Array(reader.result);
+      setOffsetInput(''); setOffsetError('');
       setFileName(file.name); setFileSize(uint8.length); setSelectedIdx(null); setCurrentPage(0);
       setFileData(uint8); detectMagicHeader(uint8, file.name);
     };
@@ -157,17 +224,6 @@ export const BinaryHexViewerTool: React.FC = () => {
     setSafetyStatus(status);
   };
 
-  // Perform multi-match search highlighting
-  useEffect(() => {
-    if (!fileData || !searchQuery.trim()) {
-      Promise.resolve().then(() => setMatches(new Set()));
-      return;
-    }
-
-    const newMatches = findByteHighlights(fileData, searchQuery);
-    Promise.resolve().then(() => setMatches(newMatches));
-  }, [searchQuery, fileData]);
-
   // Derived Grid calculations
   const totalPages = fileData ? Math.max(1, Math.ceil(fileData.length / pageSize)) : 0;
   const currentChunk = useMemo(() => {
@@ -177,9 +233,9 @@ export const BinaryHexViewerTool: React.FC = () => {
   }, [fileData, currentPage]);
 
   const rows: { offset: number; bytes: number[] }[] = [];
-  for (let i = 0; i < currentChunk.length; i += 16) {
+  for (let i = 0; i < currentChunk.length; i += columns) {
     const rowOffset = currentPage * pageSize + i;
-    const rowBytes = Array.from(currentChunk.slice(i, i + 16));
+    const rowBytes = Array.from(currentChunk.slice(i, i + columns));
     rows.push({ offset: rowOffset, bytes: rowBytes });
   }
 
@@ -206,16 +262,16 @@ export const BinaryHexViewerTool: React.FC = () => {
             <Upload className="w-8 h-8 text-primary-500" />
             <div className="text-center">
               <span className="text-[11px] font-bold text-slate-500 block">{tr("拖放或选择二进制文件")}</span>
-              <span className="text-[9px] text-slate-400 block mt-0.5">{tr("支持任意格式，最高 10MB")}</span>
+              <span className="text-xs text-slate-500 block mt-0.5">{tr("支持任意格式，最高 10MB")}</span>
             </div>
             <div className="flex flex-col gap-1.5 w-full items-center">
-              <label className="relative cursor-pointer w-full">
+              <label className="relative w-full cursor-pointer rounded-xl focus-within:ring-2 focus-within:ring-primary-500">
                 <input
                   type="file"
                   onChange={handleFileUpload}
-                  className="hidden"
+                  className="sr-only"
                 />
-                <span className="bg-primary-600 hover:bg-primary-700 text-white text-[10px] font-bold px-3 py-1.5 rounded-xl transition-all shadow-sm block text-center">{tr("选取本地文件")}</span>
+                <span className="bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition-all shadow-sm block text-center">{tr("选取本地文件")}</span>
               </label>
               <ScratchpadPicker
                 label={tr("暂存箱文件")}
@@ -240,7 +296,7 @@ export const BinaryHexViewerTool: React.FC = () => {
               </div>
               <div className="flex justify-between border-b pb-2 border-slate-100 dark:border-slate-900">
                 <span className="font-bold text-slate-700 dark:text-slate-300">{tr("底层签名类型 (魔数检测):")}</span>
-                <span className="font-bold text-primary-500">{tr(magicName)}</span>
+                <span className="font-bold text-primary-600">{tr(magicName)}</span>
               </div>
 
               {/* Threat warning card */}
@@ -265,17 +321,17 @@ export const BinaryHexViewerTool: React.FC = () => {
         </div>
 
         {fileData && (
-          <div className="flex-1 flex flex-col gap-3 min-h-0">
+          <div className="flex-1 flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2 rounded-lg border p-3">
-              <label className="flex items-center gap-2 text-xs">{tr("跳转偏移")}<input aria-label={tr("跳转偏移")} className="w-32 rounded border px-2 py-1.5 font-mono" placeholder={tr("0 或 0x100")} value={offsetInput} onChange={event => { setOffsetInput(event.target.value); setOffsetError(''); }} /></label>
-              <Button size="sm" variant="secondary" onClick={() => { const offset = Number(offsetInput); if (!offsetInput.trim() || !Number.isInteger(offset) || offset < 0 || offset >= fileData.length) { setOffsetError('偏移量超出文件范围。'); return; } setSelectedIdx(offset); setCurrentPage(Math.floor(offset / pageSize)); }}>{tr("跳转")}</Button>
-              {matches.size > 0 && <Button size="sm" variant="secondary" onClick={() => { const indexes = Array.from(matches).sort((a, b) => a - b); const next = indexes.find(index => index > (selectedIdx ?? -1)) ?? indexes[0]; setSelectedIdx(next); setCurrentPage(Math.floor(next / pageSize)); }}>{tr("下一个匹配字节")}</Button>}
+              <label className="flex items-center gap-2 text-xs">{tr("跳转偏移")}<input aria-label={tr("跳转偏移")} className="w-32 rounded border px-2 py-1.5 font-mono" placeholder={tr("0 或 0x100")} value={offsetInput} onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) jump(); }} onChange={event => { setOffsetInput(event.target.value); setOffsetError(''); }} /></label>
+              <Button size="sm" variant="secondary" onClick={jump}>{tr("跳转")}</Button>
+              {matches.size > 0 && <Button size="sm" variant="secondary" onClick={() => { const indexes = Array.from(matches).sort((a, b) => a - b); const next = indexes.find(index => index > (selectedIdx ?? -1)) ?? indexes[0]; goToByte(next); }}>{tr("下一个匹配字节")}</Button>}
               {searchQuery && <span className="text-xs text-slate-500">{matches.size}{tr("高亮字节 · 最多 5,000")}</span>}
               {offsetError && <span role="alert" className="text-xs text-red-600">{tr(offsetError)}</span>}
             </div>
             {/* Search and Navigation Bar */}
-            <div className="p-3 border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-3 text-xs flex-none">
-              <div className="relative w-full md:w-80">
+            <div className="p-3 border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 rounded-2xl flex flex-col md:flex-row flex-wrap items-center justify-between gap-3 text-xs flex-none">
+              <div className="relative w-full md:w-auto md:min-w-48 md:flex-1">
                 <input
                   type="text"
                   aria-label={tr("搜索文件字节")} maxLength={1024}
@@ -295,7 +351,7 @@ export const BinaryHexViewerTool: React.FC = () => {
                     setCurrentPage(prev => Math.max(0, prev - 1));
                     setSelectedIdx(null);
                   }}
-                  className="px-2.5 py-1 border rounded-lg bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-850 hover:bg-slate-50 disabled:opacity-40 text-[10px] font-bold"
+                  className="min-h-8 shrink-0 px-2.5 py-1 border rounded-lg bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-850 hover:bg-slate-50 disabled:opacity-40 text-[10px] font-bold"
                 >{tr("上一页")}</button>
                 <span className="font-mono font-bold text-[10px] text-slate-500">
                   PAGE {currentPage + 1} / {totalPages}{tr("(字节范围:")}{currentPage * pageSize} - {Math.min(fileData.length, (currentPage + 1) * pageSize) - 1})
@@ -306,7 +362,7 @@ export const BinaryHexViewerTool: React.FC = () => {
                     setCurrentPage(prev => Math.min(totalPages - 1, prev + 1));
                     setSelectedIdx(null);
                   }}
-                  className="px-2.5 py-1 border rounded-lg bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-850 hover:bg-slate-50 disabled:opacity-40 text-[10px] font-bold"
+                  className="min-h-8 shrink-0 px-2.5 py-1 border rounded-lg bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-850 hover:bg-slate-50 disabled:opacity-40 text-[10px] font-bold"
                 >{tr("下一页")}</button>
               </div>
 
@@ -315,119 +371,71 @@ export const BinaryHexViewerTool: React.FC = () => {
               </div>
             </div>
 
-            {/* Main Hex Viewer Grid */}
-            <div className="flex-1 flex gap-4 min-h-0 bg-slate-950 p-4 rounded-2xl overflow-auto border border-slate-900 scrollbar-thin">
-              {/* Left pane: Hex Grid */}
-              <div className="flex-1 min-w-[480px]">
-                <table className="w-full border-collapse font-mono text-[11px] leading-relaxed">
-                  <thead>
-                    <tr className="text-slate-500 border-b border-slate-900 text-left">
-                      <th className="py-1 font-bold text-center pr-3">OFFSET</th>
-                      {Array.from({ length: 16 }).map((_, idx) => (
-                        <th key={idx} className="py-1 font-bold text-center">
-                          {idx.toString(16).toUpperCase().padStart(2, '0')}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((row, rowIdx) => (
-                      <tr key={rowIdx} className="hover:bg-slate-900/40">
-                        {/* Offset label */}
-                        <td className="text-slate-500 text-center pr-3 font-semibold select-none">
-                          {row.offset.toString(16).padStart(8, '0').toUpperCase()}
-                        </td>
-
-                        {/* 16 bytes values */}
-                        {Array.from({ length: 16 }).map((_, byteIdx) => {
-                          const byte = row.bytes[byteIdx];
-                          const absoluteIdx = row.offset + byteIdx;
-                          const hasByte = byte !== undefined;
-                          const isMatch = matches.has(absoluteIdx);
-                          const isSelected = selectedIdx === absoluteIdx;
-
-                          return (
-                            <td
-                              key={byteIdx}
-                              onClick={() => {
-                                if (hasByte) setSelectedIdx(absoluteIdx);
-                              }}
-                              className={`text-center py-1 cursor-pointer rounded-md font-semibold select-all transition-all ${
-                                !hasByte ? 'opacity-0 pointer-events-none' :
-                                isSelected ? 'bg-primary-500 text-white font-bold scale-105 shadow' :
-                                isMatch ? 'bg-rose-500/20 text-rose-400 font-bold border border-rose-500/40' :
-                                'text-slate-300 hover:bg-slate-800'
-                              }`}
-                            >
-                              {hasByte ? byte.toString(16).padStart(2, '0').toUpperCase() : ''}
-                            </td>
-                          );
-                        })}
-                      </tr>
+            {selectedIdx !== null && (
+              <div role="status" aria-label={tr("选定字节明细")} className="flex flex-wrap gap-x-5 gap-y-1 rounded-lg bg-slate-100 px-3 py-2 font-mono text-xs">
+                <span>{tr("位置 (Index):")}{selectedIdx}</span>
+                <span>{tr("十六进制:")}0x{fileData[selectedIdx].toString(16).padStart(2, '0').toUpperCase()}</span>
+                <span>{tr("二进制:")}{fileData[selectedIdx].toString(2).padStart(8, '0')}</span>
+                <span>{tr("十进制 (DEC):")}{fileData[selectedIdx]}</span>
+              </div>
+            )}
+            <div ref={viewport} className="flex-1 min-w-0 min-h-48 max-h-[66vh] bg-slate-950 p-2 sm:p-4 rounded-2xl overflow-auto border border-slate-900 scrollbar-thin">
+              <table ref={grid} className="w-full table-fixed border-collapse font-mono text-xs leading-5">
+                <thead className="sticky top-0 z-10 bg-slate-950">
+                  <tr className="text-slate-500 border-b border-slate-900 text-center">
+                    <th className="w-[72px] py-1 font-bold">OFFSET{stacked && <span className="block">ASCII</span>}</th>
+                    {Array.from({ length: columns }, (_, idx) => (
+                      <th key={idx} className="py-1 font-bold">{idx.toString(16).toUpperCase().padStart(2, '0')}</th>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Split Line */}
-              <div className="w-[1px] bg-slate-900 self-stretch"></div>
-
-              {/* Right pane: Printable ASCII translation */}
-              <div className="w-56 font-mono text-[11px] leading-relaxed text-slate-400 flex flex-col justify-between">
-                <div>
-                  <div className="text-slate-500 border-b border-slate-900 pb-1 font-bold select-none mb-1 text-center">
-                    PRINTABLE ASCII
-                  </div>
-                  {rows.map((row, rowIdx) => (
-                    <div key={rowIdx} className="flex hover:bg-slate-900/40 py-1 font-semibold justify-center">
-                      {Array.from({ length: 16 }).map((_, byteIdx) => {
-                        const byte = row.bytes[byteIdx];
-                        const absoluteIdx = row.offset + byteIdx;
-                        const hasByte = byte !== undefined;
-                        const isMatch = matches.has(absoluteIdx);
-                        const isSelected = selectedIdx === absoluteIdx;
-
-                        // Check printable character (ASCII 32 to 126)
-                        const isPrintable = hasByte && byte >= 32 && byte <= 126;
-                        const charStr = isPrintable ? String.fromCharCode(byte) : '.';
-
-                        return (
-                          <span
-                            key={byteIdx}
-                            onClick={() => {
-                              if (hasByte) setSelectedIdx(absoluteIdx);
-                            }}
-                            className={`w-3.5 text-center cursor-pointer transition-all ${
-                              !hasByte ? 'opacity-0' :
-                              isSelected ? 'text-primary-400 font-bold underline' :
-                              isMatch ? 'text-rose-400 font-bold' :
-                              isPrintable ? 'text-emerald-500 hover:text-emerald-400' : 'text-slate-600'
-                            }`}
-                          >
-                            {charStr}
-                          </span>
-                        );
+                    {!stacked && <th className="py-1 font-bold" style={{ width: columns * 24 + 12 }}>PRINTABLE ASCII</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map(row => (
+                    <tr key={row.offset} className="hover:bg-slate-900/40">
+                      <th scope="row" className="text-slate-500 text-center font-semibold select-none">
+                        {row.offset.toString(16).padStart(8, '0').toUpperCase()}
+                      </th>
+                      {Array.from({ length: columns }, (_, i) => {
+                        const byte = row.bytes[i];
+                        if (byte === undefined) return <td key={i} />;
+                        const offset = row.offset + i;
+                        const hex = byte.toString(16).padStart(2, '0').toUpperCase();
+                        const selected = selectedIdx === offset;
+                        return <td key={i}>
+                          <button type="button" data-offset={offset}
+                            aria-pressed={selected}
+                            tabIndex={(selectedIdx ?? currentPage * pageSize) === offset ? 0 : -1}
+                            onClick={() => setSelectedIdx(offset)}
+                            onKeyDown={event => navigateBytes(event, offset)}
+                            className={'relative w-full rounded text-center font-semibold focus-visible:outline-offset-0 ' +
+                              (stacked ? 'h-11 scroll-mt-14 ' : 'h-7 scroll-mt-9 ') +
+                              (selected ? 'bg-primary-600 text-white' : matches.has(offset) ? 'bg-rose-500/20 text-rose-200' : 'text-slate-300 hover:bg-slate-800')}>
+                            <span className="sr-only">{tr('跳转偏移')} {offset} · </span>
+                            <span className="select-all">{hex}</span>
+                            <span className={stacked ? selected ? 'block h-5' : 'block h-5 text-emerald-400' : 'sr-only'}> {printable(byte)}</span>
+                          </button>
+                        </td>;
                       })}
-                    </div>
+                      {!stacked && <td className="pl-3 border-l border-slate-700">
+                        <div className="flex">
+                          {row.bytes.map((byte, i) => {
+                            const offset = row.offset + i;
+                            return <button key={i} type="button" tabIndex={-1} aria-pressed={selectedIdx === offset}
+                              aria-label={'ASCII ' + offset + ' · ' + printable(byte)}
+                              onClick={() => goToByte(offset, true)}
+                              className={'h-7 w-6 rounded text-center font-semibold hover:bg-slate-800 ' +
+                                (selectedIdx === offset ? 'text-white underline' : matches.has(offset) ? 'text-rose-300' :
+                                  byte >= 32 && byte <= 126 ? 'text-emerald-400' : 'text-slate-400')}>
+                              {printable(byte)}
+                            </button>;
+                          })}
+                        </div>
+                      </td>}
+                    </tr>
                   ))}
-                </div>
-
-                {selectedIdx !== null && fileData && (
-                  <div className="p-3 bg-slate-900 rounded-xl border border-slate-850 space-y-1.5 animate-in fade-in duration-200 mt-4">
-                    <span className="text-[10px] font-bold text-slate-500 block uppercase">{tr("选定字节明细")}</span>
-                    <div className="grid grid-cols-2 text-[10px] gap-y-1">
-                      <span className="text-slate-500">{tr("位置 (Index):")}</span>
-                      <span className="text-slate-300 font-bold">{selectedIdx}</span>
-                      <span className="text-slate-500">{tr("十六进制:")}</span>
-                      <span className="text-primary-400 font-bold">0x{fileData[selectedIdx].toString(16).toUpperCase()}</span>
-                      <span className="text-slate-500">{tr("二进制:")}</span>
-                      <span className="text-slate-300 font-mono">{fileData[selectedIdx].toString(2).padStart(8, '0')}</span>
-                      <span className="text-slate-500">{tr("十进制 (DEC):")}</span>
-                      <span className="text-slate-300">{fileData[selectedIdx]}</span>
-                    </div>
-                  </div>
-                )}
-              </div>
+                </tbody>
+              </table>
             </div>
           </div>
         )}

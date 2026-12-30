@@ -8,7 +8,7 @@ const CronTool = lazyNamed(() => import('../DevOpsTools'), 'CronTool');
 const UnixTimeStudio = lazyNamed(() => import('../time/UnixTimeStudio'), 'UnixTimeStudio');
 
 const subTools: SubTool[] = [
-  { id: 'unix-time-studio', stage: 'supported', name: '时间与时区工作室', description: '高精度秒级/毫秒时间戳转换、多维世界时钟、Cron 执行预测与日期计算', icon: Clock, component: UnixTimeStudio },
+  { id: 'unix-time-studio', stage: 'supported', name: '时间戳与时区转换', description: '高精度秒级/毫秒时间戳转换、多维世界时钟、Cron 执行预测与日期计算', icon: Clock, component: UnixTimeStudio },
   { id: 'cron', stage: 'supported', name: 'Cron 表达式', description: '生成 / 解析 / 预览', icon: CalendarClock, component: CronTool },
   { id: 'chmod', stage: 'supported', name: 'Chmod 计算', description: 'Linux 权限计算', icon: Terminal, component: ChmodTool },
 ];

@@ -11,6 +11,7 @@ test('search, picker and browser history agree on exactly one current page', asy
   await expect(selected).toBeInViewport();
   await page.locator('a.catalog-page-link[href$="#json-schema"]').click();
   await expect(page.locator('.studio-current strong')).toHaveText('JSON Schema');
+  await expect(page).toHaveURL(/mode=demo#json-schema$/);
   await expect(selected).toHaveAttribute('href', /#json-schema$/);
   await page.getByRole('button', { name: '上一个工具' }).click();
   await expect(selected).toHaveAttribute('href', /#json2ts$/);

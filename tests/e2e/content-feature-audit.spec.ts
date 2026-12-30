@@ -17,7 +17,11 @@ test('JSON formats, compresses, reuses output, recovers from invalid input and k
   await expect(editor(page, '格式化结果')).toHaveValue('{\n    "a": 1,\n    "b": null\n}');
   await button(page, '压缩').click(); await expect(editor(page, '压缩结果')).toHaveValue('{"a":1,"b":null}');
   await button(page, '继续处理').click(); await expect(editor(page, '原始 JSON')).toHaveValue('{"a":1,"b":null}');
-  await page.locator('a[href="/tools/text-markup-studio"]').first().click(); await expect(editor(page, '原始文本')).toBeVisible(); await page.locator('a[href="/tools/data-format-studio"]').first().click();
+  await page.locator('aside').getByRole('link', { name: '全部工具', exact: true }).click();
+  await page.locator('.directory-link[href="/tools/text-markup-studio#case"]').click();
+  await expect(editor(page, '原始文本')).toBeVisible();
+  await page.locator('aside').getByRole('link', { name: '全部工具', exact: true }).click();
+  await page.locator('.directory-link[href="/tools/data-format-studio#json"]').click();
   await expect(editor(page, '原始 JSON')).toHaveValue('{"a":1,"b":null}');
   await editor(page, '原始 JSON').fill('{'); await button(page, '格式化').click(); await expect(page.getByRole('alert')).toBeVisible();
   await button(page, '清空').click(); await expect(editor(page, '原始 JSON')).toHaveValue('');

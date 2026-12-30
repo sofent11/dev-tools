@@ -26,7 +26,7 @@ test('studio picker searches, selects a tool, and supports browser back', async 
 
 test('global search opens exact pages across studios and in the same studio', async ({ page }) => {
   await page.goto('/tools/data-format-studio#json');
-  const search = page.getByPlaceholder('搜索工作室或工具...');
+  const search = page.getByRole('searchbox', { name: '搜索工具' });
   await search.fill('文件名');
   await page.locator('a.catalog-page-link').click();
   await expect(page).toHaveURL(/\/tools\/file-document-studio#filename$/);

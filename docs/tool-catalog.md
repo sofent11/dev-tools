@@ -21,9 +21,9 @@
 | 工具 | 常规样例 | 边界样例 | 结果核对方法 | 相关测试 |
 |---|---|---|---|---|
 | JSON 格式化 | 带转义引号的对象 | 订单号 9007199254740993 | 压缩后逐字核对原始数字、字段顺序和转义 | [浏览器](../tests/e2e/data-fidelity.spec.ts#L10) |
-| JSON 转代码 | 含布尔值的订单对象 | 不能精确转为原生数值的 ID | 检查生成的字段类型，精度不足时应拒绝 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L65) |
+| JSON 转代码 | 含布尔值的订单对象 | 不能精确转为原生数值的 ID | 检查生成的字段类型，精度不足时应拒绝 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L69) |
 | JSON Schema | 最低值 10，输入 20 | 校验期间改成 3 | 旧结论立即失效，重验必须报错 | [浏览器](../tests/e2e/draft-consistency.spec.ts#L85) |
-| XML 工具 | 含属性和命名空间 | 交错同名节点、前导零和混合文本 | 复读节点顺序及文本中的空白 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L36) |
+| XML 工具 | 含属性和命名空间 | 交错同名节点、前导零和混合文本 | 复读节点顺序及文本中的空白 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L40) |
 | YAML ↔ JSON | 含布尔值和字符串的映射 | 高精度小数与非有限值 | 逐字核对小数，拒绝无法保真的转换 | [单元](../components/tools/__tests__/dataFidelity.test.ts#L52) |
 | CSV ↔ JSON | 第二行新增列 | 重复列名、嵌套对象 | 按各行字段并集核对表头和单元格 | [浏览器](../tests/e2e/data-fidelity.spec.ts#L39) |
 | JSON 结构化对比 | 对象键新增和修改 | 数组连续删除两个元素 | 独立应用补丁后对照目标 JSON | [单元](../components/tools/__tests__/dataTools.test.ts#L12) |
@@ -60,7 +60,7 @@
 | 工具 | 常规样例 | 边界样例 | 结果核对方法 | 相关测试 |
 |---|---|---|---|---|
 | SQL 格式化 | 两条查询语句 | 字符串双空格和行尾注释 | 用测试库分别运行并逐结果集比较 | [单元](../components/tools/__tests__/sqliteEngine.test.ts#L9) |
-| SQLite WASM 沙箱 | 建表后插入一行 | 执行中取消，切换后返回 | 重开导出数据库核对行数，恢复草稿不执行 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L101) |
+| SQLite WASM 沙箱 | 建表后插入一行 | 执行中取消，切换后返回 | 重开导出数据库核对行数，恢复草稿不执行 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L105) |
 
 ## text-markup-studio
 
@@ -78,15 +78,15 @@
 
 | 工具 | 常规样例 | 边界样例 | 结果核对方法 | 相关测试 |
 |---|---|---|---|---|
-| 大小写转换 | HTTPResponse | 混合大小写与空行 | 逐行对照预期词序 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L114) |
-| 文本处理 | 多行去重 | 空白行和全角字符 | 核对输出行数及全半角往返 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L121) |
-| Slug 生成 | Hello World | 含中文和重复分隔符 | 核对连接符、前缀和保留字符 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L128) |
-| 文本统计 | A中 | 含非 BMP 表情 | 用 TextEncoder 核对字节数 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L134) |
-| 正则测试 | 两个捕获组 | 无效表达式与取消 | 核对原文偏移，修正后重新匹配 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L141) |
+| 大小写转换 | HTTPResponse | 混合大小写与空行 | 逐行对照预期词序 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L118) |
+| 文本处理 | 多行去重 | 空白行和全角字符 | 核对输出行数及全半角往返 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L125) |
+| Slug 生成 | Hello World | 含中文和重复分隔符 | 核对连接符、前缀和保留字符 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L132) |
+| 文本统计 | A中 | 含非 BMP 表情 | 用 TextEncoder 核对字节数 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L138) |
+| 正则测试 | 两个捕获组 | 无效表达式与取消 | 核对原文偏移，修正后重新匹配 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L145) |
 | 文本对比 | 只有末行修改 | 4000 行与主动取消 | 用差异行分别重建左右原文 | [浏览器](../tests/e2e/processing-limits.spec.ts#L17) |
-| Markdown 预览 | 代码块和数学公式 | 内含非展示标签 | 核对预览与导出结构 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L157) |
-| HTML 转 Markdown | 含标题的 HTML | 预格式代码空格 | 核对标题层级和代码文本 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L164) |
-| HTML 格式化/压缩器 | 带两个内联元素的段落 | pre 内的连续空白 | 对照内联间距及预格式正文 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L164) |
+| Markdown 预览 | 代码块和数学公式 | 内含非展示标签 | 核对预览与导出结构 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L161) |
+| HTML 转 Markdown | 含标题的 HTML | 预格式代码空格 | 核对标题层级和代码文本 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L168) |
+| HTML 格式化/压缩器 | 带两个内联元素的段落 | pre 内的连续空白 | 对照内联间距及预格式正文 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L168) |
 
 ## encoding-binary-studio
 
@@ -97,18 +97,18 @@
 | Base64 转换 | /tools/encoding-binary-studio#base64 | supported | UTF-8 文本或 Base64 → 编码或解码文本 | 本地 | 标签页草稿 | 文本模式，二进制文件使用独立工具 |
 | 文件转 Base64 | /tools/encoding-binary-studio#file-base64 | supported | 本地文件 → Data URL 或纯 Base64 | 本地 | 页面内存 | 单文件 16 MiB，单向编码 |
 | 十六进制 Hex 查看器 | /tools/encoding-binary-studio#hex-viewer | supported | 二进制文件 → 字节视图与搜索结果 | 本地 | 页面内存 | 单文件 10 MiB |
-| URL 编码 | /tools/encoding-binary-studio#url | supported | URL 参数或转义文本 → 编码或解码结果 | 本地 | 标签页草稿 | 按参数处理，不直接编码整段地址 |
+| URL 编解码 | /tools/encoding-binary-studio#url | supported | URL 参数或转义文本 → 编码或解码结果 | 本地 | 标签页草稿 | 按参数处理，不直接编码整段地址 |
 | HTML/Uni 转义 | /tools/encoding-binary-studio#escape | supported | 原始或转义字符串 → 对应格式字符串 | 本地 | 按需暂存 | 按所选语法双向处理，仅独立文件的 Hex 输出可暂存 |
 
 | 工具 | 常规样例 | 边界样例 | 结果核对方法 | 相关测试 |
 |---|---|---|---|---|
-| Unicode 字符检查器 | 中英文混排 | 含修饰符的表情序列 | 按码点核对重复次数和区块 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L202) |
-| Hex 字节转文本 | UTF-8 中文字节 | 奇数个十六进制位 | 对照原文并确认错误提示 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L193) |
+| Unicode 字符检查器 | 中英文混排 | 含修饰符的表情序列 | 按码点核对重复次数和区块 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L206) |
+| Hex 字节转文本 | UTF-8 中文字节 | 奇数个十六进制位 | 对照原文并确认错误提示 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L197) |
 | Base64 转换 | 中文和表情 | 不合法的 Base64 | 反向解码并逐字符核对 | [浏览器](../tests/e2e/tool-acceptance.spec.ts#L31) |
 | 文件转 Base64 | 文本文件 Hello | 切换纯载荷模式 | 解码后与原始字节逐个比较 | [浏览器](../tests/e2e/workflow-interactions.spec.ts#L61) |
-| 十六进制 Hex 查看器 | UTF-8 搜索 | 同名同尺寸文件、重叠命中 | 逐偏移核对命中字节 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L184) |
-| URL 编码 | 带空格的中文 | 百分号转义不完整 | 回解核对，出错后旧结果不可复制 | [浏览器](../tests/e2e/draft-consistency.spec.ts#L114) |
-| HTML/Uni 转义 | 含尖括号和与号 | 非法转义序列 | 反向转换核对字符 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L172) |
+| 十六进制 Hex 查看器 | UTF-8 搜索 | 同名同尺寸文件、重叠命中 | 逐偏移核对命中字节 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L188) |
+| URL 编解码 | 带空格的中文 | 百分号转义不完整 | 回解核对，出错后旧结果不可复制 | [浏览器](../tests/e2e/draft-consistency.spec.ts#L114) |
+| HTML/Uni 转义 | 含尖括号和与号 | 非法转义序列 | 反向转换核对字符 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L176) |
 
 ## network-diagnostics-studio
 
@@ -234,29 +234,29 @@
 | 随机数生成器 | /tools/generator-utility-studio#random-number | supported | 最小值和最大值 → 随机整数列表 | 本地 | 页面内存 | 整数范围跨度不超过 2 的 32 次方 |
 | 占位与 Mock 数据 | /tools/generator-utility-studio#lorem | supported | 文本或记录模板 → 示例文本或结构化数据 | 本地 | 页面内存 | Mock 每批 1–500 条 |
 | 人民币大写 | /tools/generator-utility-studio#rmb-uppercase | supported | 十进制金额文本 → 中文金额 | 本地 | 标签页草稿 | 按分舍入 |
-| 二维码生成 | /tools/generator-utility-studio#qrcode | supported | 文本或结构化表单 → 二维码 PNG | 本地 | 标签页草稿 | 载荷受二维码容量限制 |
+| 二维码生成与识别 | /tools/generator-utility-studio#qrcode | supported | 文本或结构化表单 → 二维码 PNG | 本地 | 标签页草稿 | 载荷受二维码容量限制 |
 
 | 工具 | 常规样例 | 边界样例 | 结果核对方法 | 相关测试 |
 |---|---|---|---|---|
 | 数字占卜 | 示例日期 | 保留特殊数字的分支 | 按界面规则逐步手算 | [单元](../components/tools/__tests__/arithmancyCore.test.ts#L28) |
 | UUID 生成 | 批量生成 | 改为只生成一个 | 检查行数和 v4 字段格式 | [浏览器](../tests/e2e/tool-acceptance.spec.ts#L203) |
-| 随机字符串 | 64 个字符 | 取消数字与特殊符号 | 检查长度及每个字符是否属于所选集合 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L212) |
+| 随机字符串 | 64 个字符 | 取消数字与特殊符号 | 检查长度及每个字符是否属于所选集合 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L216) |
 | 随机数生成器 | 相同上下界 | 小数或反向区间 | 核对取值范围和拒绝分支 | [单元](../components/tools/__tests__/utilityCoreAudit.test.ts#L15) |
 | 占位与 Mock 数据 | 两条模拟记录 | 字段重名或范围无效 | 解析下载文件并对照记录数 | [浏览器](../tests/e2e/utility-interactions.spec.ts#L29) |
-| 人民币大写 | 123.45 | 1.005 | 核对元角分和进位结果 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L219) |
-| 二维码生成 | 普通文本 | 日历中不存在的日期 | 检查日期输入错误和修正后的导出 | [浏览器](../tests/e2e/utility-feature-audit.spec.ts#L18) |
+| 人民币大写 | 123.45 | 1.005 | 核对元角分和进位结果 | [浏览器](../tests/e2e/content-feature-audit.spec.ts#L223) |
+| 二维码生成与识别 | 普通文本 | 日历中不存在的日期 | 检查日期输入错误和修正后的导出 | [浏览器](../tests/e2e/utility-feature-audit.spec.ts#L18) |
 
 ## time-ops-studio
 
 | 工具 | 地址 | 成熟度 | 输入 → 输出 | 联网 | 保存 | 处理边界 |
 |---|---|---|---|---|---|---|
-| 时间与时区工作室 | /tools/time-ops-studio#unix-time-studio | supported | 日期或时间戳 → 日期表示与时间差 | 本地 | 页面内存 | 受浏览器支持的日期与时区限制 |
+| 时间戳与时区转换 | /tools/time-ops-studio#unix-time-studio | supported | 日期或时间戳 → 日期表示与时间差 | 本地 | 页面内存 | 受浏览器支持的日期与时区限制 |
 | Cron 表达式 | /tools/time-ops-studio#cron | supported | Cron 表达式 → 后续触发时间 | 本地 | 标签页草稿 | 五字段模式 |
 | Chmod 计算 | /tools/time-ops-studio#chmod | supported | 权限勾选或预设 → 八进制和符号表示 | 本地 | 页面内存 | 仅普通读写执行位 |
 
 | 工具 | 常规样例 | 边界样例 | 结果核对方法 | 相关测试 |
 |---|---|---|---|---|
-| 时间与时区工作室 | 有效的秒时间戳 | 切换到毫秒单位 | 对照同一个 ISO 时间点 | [浏览器](../tests/e2e/utility-interactions.spec.ts#L41) |
+| 时间戳与时区转换 | 有效的秒时间戳 | 切换到毫秒单位 | 对照同一个 ISO 时间点 | [浏览器](../tests/e2e/utility-interactions.spec.ts#L41) |
 | Cron 表达式 | 工作日预设 | 手动改表达式 | 对照字段与后续触发时间 | [浏览器](../tests/e2e/utility-feature-audit.spec.ts#L45) |
 | Chmod 计算 | 755 | 取消所有权限 | 按 4、2、1 独立求和并核对符号位 | [浏览器](../tests/e2e/tool-acceptance.spec.ts#L213) |
 

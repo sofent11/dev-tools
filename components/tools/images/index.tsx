@@ -595,7 +595,7 @@ export const PerlerBeadTool: React.FC = () => {
         }
       />
       <CardContent className="grid min-h-0 flex-1 gap-4 overflow-auto xl:grid-cols-[20rem_minmax(0,1fr)]">
-        <div className="flex min-h-0 flex-col gap-4">
+        <div className="flex flex-col gap-4">
           <FileDropzone accept="image/*" fileName={sourceName} disabled={isProcessing} onFiles={files => handleFile(files[0])} title={tr("选择拼豆参考图")} hint={tr("JPG / PNG / WebP，本地处理不上传")} />
           <div className="workflow-segmented">
             <button type="button" onClick={() => { updatePixelSize(32); updateMaxColors(8); }}>{tr("入门 · 32 格")}</button>
@@ -604,9 +604,9 @@ export const PerlerBeadTool: React.FC = () => {
 
           <div className="tool-section space-y-4 p-4">
             <div>
-              <FieldLabel hint={`${pixelSize} x ${pixelSize}`}>{tr("像素数")}</FieldLabel>
+              <FieldLabel htmlFor="bead-size" hint={`${pixelSize} x ${pixelSize}`}>{tr("像素数")}</FieldLabel>
               <div className="grid grid-cols-[1fr_5.5rem] items-center gap-3">
-                <input
+                <input id="bead-size"
                   type="range"
                   min="16"
                   max="96"
@@ -615,7 +615,7 @@ export const PerlerBeadTool: React.FC = () => {
                   onChange={event => updatePixelSize(Number(event.target.value))}
                   className="w-full"
                 />
-                <Input
+                <Input aria-label={tr("像素数")}
                   type="number"
                   min="16"
                   max="96"
@@ -626,9 +626,9 @@ export const PerlerBeadTool: React.FC = () => {
             </div>
 
             <div>
-              <FieldLabel hint={`最多 ${maxColors} 色`}>{tr("最大颜色数")}</FieldLabel>
+              <FieldLabel htmlFor="bead-colors" hint={`最多 ${maxColors} 色`}>{tr("最大颜色数")}</FieldLabel>
               <div className="grid grid-cols-[1fr_5.5rem] items-center gap-3">
-                <input
+                <input id="bead-colors"
                   type="range"
                   min="2"
                   max="24"
@@ -637,7 +637,7 @@ export const PerlerBeadTool: React.FC = () => {
                   onChange={event => updateMaxColors(Number(event.target.value))}
                   className="w-full"
                 />
-                <Input
+                <Input aria-label={tr("最大颜色数")}
                   type="number"
                   min="2"
                   max="24"
@@ -663,7 +663,7 @@ export const PerlerBeadTool: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-col gap-4">
+        <div className="flex flex-col gap-4">
           {error && <div className="status-error px-4 py-3 text-sm">{error}</div>}
 
           <div className="tool-section flex flex-none flex-col overflow-hidden">

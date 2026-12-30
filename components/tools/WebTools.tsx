@@ -1,11 +1,13 @@
+import { useToolMode } from './shared/toolNavigation';
 import { buildEventQr, buildWifiQr, escapeCardValue } from './shared/qrPayload';
 import { useDraftState } from './shared/useDraftState';
 import { translateUi as tr, useLocaleRender } from '../../src/i18n/render';
 import React, { useMemo, useState, useEffect, useRef } from 'react';
-import { ArrowRightLeft, Check, Copy, QrCode, Upload } from 'lucide-react';
+import { ArrowRightLeft, Check, Copy, QrCode } from 'lucide-react';
 import QRCode from 'qrcode';
 import jsQR from 'jsqr';
 import { Card, CardContent, CardHeader } from '../ui/Card';
+import { FileDropzone } from './shared/WorkflowUi';
 import { Button } from '../ui/Button';
 import { FieldLabel, Input, CodePanel } from '../ui/ToolUi';
 import { useCopyToClipboard } from './shared/useCopyToClipboard';
@@ -87,16 +89,16 @@ export const PxRemTool: React.FC = () => {
       <CardContent className="flex-1 overflow-auto space-y-5">
         <div className="grid gap-5 lg:grid-cols-[18rem_1fr]">
           <section className="tool-panel p-4 space-y-4 self-start">
-            <FieldLabel hint={tr("必须大于 0")}>{tr("根字号 (px)")}</FieldLabel>
-            <Input type="number" min="0.01" value={root} onChange={event => handleRootChange(event.target.value)} aria-invalid={!validRoot} />
+            <FieldLabel htmlFor="rem-base" hint={tr("必须大于 0")}>{tr("根字号 (px)")}</FieldLabel>
+            <Input id="rem-base" type="number" min="0.01" value={root} onChange={event => handleRootChange(event.target.value)} aria-invalid={!validRoot} />
             <div className="flex flex-wrap gap-2">{[10, 16, 18, 20].map(value => <Button key={value} size="sm" variant={root === String(value) ? 'primary' : 'secondary'} onClick={() => handleRootChange(String(value))}>{value}px</Button>)}</div>
             {!validRoot && <p role="alert" className="text-sm text-red-600">{tr("根字号需要大于 0，才能进行换算。")}</p>}
           </section>
           <section className="tool-panel p-5 space-y-5">
             <div className="grid gap-4 sm:grid-cols-[1fr_auto_1fr] items-center">
-              <div><FieldLabel>{tr("像素 (px)")}</FieldLabel><Input className="h-16 text-2xl font-mono" type="number" value={px} onChange={event => handlePxChange(event.target.value)} /></div>
+              <div><FieldLabel htmlFor="rem-px">{tr("像素 (px)")}</FieldLabel><Input id="rem-px" className="h-16 text-2xl font-mono" type="number" value={px} onChange={event => handlePxChange(event.target.value)} /></div>
               <ArrowRightLeft className="h-5 w-5 text-slate-400 mx-auto sm:mt-6" />
-              <div><FieldLabel>{tr("相对单位 (rem)")}</FieldLabel><Input className="h-16 text-2xl font-mono" type="number" step="any" value={rem} onChange={event => handleRemChange(event.target.value)} /></div>
+              <div><FieldLabel htmlFor="rem-unit">{tr("相对单位 (rem)")}</FieldLabel><Input id="rem-unit" className="h-16 text-2xl font-mono" type="number" step="any" value={rem} onChange={event => handleRemChange(event.target.value)} /></div>
             </div>
             <div className="flex flex-wrap gap-2">{[12, 14, 16, 24, 32, 48].map(value => <button type="button" className="rounded border border-slate-200 px-3 py-1.5 text-xs hover:border-primary-500" key={value} onClick={() => handlePxChange(String(value))}>{value}px</button>)}</div>
             <CodePanel>{validRoot && validValues ? css : '—'}</CodePanel>
@@ -250,11 +252,11 @@ export const ColorConverterTool: React.FC = () => {
 
                  <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-4 gap-6">
                     <div className="tool-panel p-4">
-                        <label className="block text-xs uppercase text-slate-500 font-bold mb-2">HEX Color</label>
+                        <label htmlFor="color-hex" className="block text-xs uppercase text-slate-500 font-bold mb-2">HEX Color</label>
                         <div className="flex items-center gap-2">
-                            <input type="color" value={hex} onChange={e => handleHexChange(e.target.value)} className="h-9 w-10 rounded border border-slate-200 bg-white" />
+                            <input aria-label={tr("选择颜色")} type="color" value={hex} onChange={e => handleHexChange(e.target.value)} className="h-9 w-10 rounded border border-slate-200 bg-white" />
                             <span className="text-slate-400 text-lg">#</span>
-                            <input
+                            <input id="color-hex"
                                 value={hex.replace('#', '')}
                                 onChange={e => handleHexChange('#' + e.target.value)}
                                 className="w-full bg-transparent font-mono text-xl text-slate-800 focus:outline-none uppercase"
@@ -299,8 +301,8 @@ export const ColorConverterTool: React.FC = () => {
                         </div>
                     </div>
                     <div className="tool-panel p-4">
-                        <label className="block text-xs uppercase text-slate-500 font-bold mb-2">Alpha / HSV</label>
-                        <input type="range" min="0" max="1" step="0.01" value={alpha} onChange={e => setAlpha(Number(e.target.value))} className="w-full accent-primary-600" />
+                        <label htmlFor="color-alpha" className="block text-xs uppercase text-slate-500 font-bold mb-2">Alpha / HSV</label>
+                        <input id="color-alpha" type="range" min="0" max="1" step="0.01" value={alpha} onChange={e => setAlpha(Number(e.target.value))} className="w-full accent-primary-600" />
                         <div className="mt-3 space-y-1 font-mono text-sm text-slate-800">
                           <div>{rgbaText}</div>
                           <div>hsv({hsv.h} {hsv.s}% {hsv.v}%)</div>
@@ -321,10 +323,14 @@ export const ColorConverterTool: React.FC = () => {
                         </div>
                         <div className="grid gap-3 md:grid-cols-3">
                             {contrastChecks.map(check => (
-                                <div key={tr(check.label)} className="rounded-lg border border-slate-200 p-3" style={{ backgroundColor: check.bg, color: `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})` }}>
-                                    <div className="text-xs font-bold">{tr(check.label)}</div>
-                                    <div className="mt-2 text-2xl font-black">{check.ratio.toFixed(2)}:1</div>
-                                    <div className="mt-1 inline-flex rounded bg-white/80 px-2 py-0.5 text-xs font-bold text-slate-900">{wcagBadge(check.ratio)}</div>
+                                <div key={tr(check.label)} className="rounded-lg border border-slate-200 p-3">
+                                    <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-xs font-bold">
+                                        {tr(check.label)}<span className="font-mono">{check.ratio.toFixed(2)}:1</span>
+                                    </div>
+                                    <div className="rounded py-2 text-center text-2xl font-black" style={{ backgroundColor: check.bg, color: `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})` }}>
+                                        Aa
+                                    </div>
+                                    <div className="mt-2 text-xs font-bold text-slate-700">{wcagBadge(check.ratio)}</div>
                                 </div>
                             ))}
                         </div>
@@ -359,7 +365,7 @@ export const ColorConverterTool: React.FC = () => {
 // --- QR Code Tool ---
 export const QrCodeTool: React.FC = () => {
   useLocaleRender();
-    const [tab, setTab] = useState<'generate' | 'decode'>('generate');
+    const [tab, setTab] = useToolMode<'generate' | 'decode'>('generate');
     const [mode, setMode] = useState<'text' | 'wifi' | 'vcard' | 'event'>('text');
     const [text, setText] = useDraftState("components/tools/WebTools.tsx:QrCodeTool:text", 'https://example.com');
     const [wifi, setWifi] = useState({ ssid: 'MyWifi', password: 'password', encryption: 'WPA' });
@@ -429,10 +435,10 @@ export const QrCodeTool: React.FC = () => {
 
     return (
         <Card className="h-full flex flex-col">
-            <CardHeader title={tr("二维码生成器")} description={tr("本地生成文本、WiFi、名片和事件二维码。")} />
+            <CardHeader title={tr("二维码生成与识别")} description={tr("生成二维码或上传图片识别内容")} />
             <div className="flex gap-1 border-b border-slate-100 px-5">
-                <button className={`border-b-2 px-3 py-3 text-sm font-medium ${tab === 'generate' ? 'border-primary-500 text-primary-700' : 'border-transparent text-slate-500'}`} onClick={() => setTab('generate')}>{tr("生成")}</button>
-                <button className={`border-b-2 px-3 py-3 text-sm font-medium ${tab === 'decode' ? 'border-primary-500 text-primary-700' : 'border-transparent text-slate-500'}`} onClick={() => setTab('decode')}>{tr("解析")}</button>
+                <button aria-pressed={tab === 'generate'} className={`border-b-2 px-3 py-3 text-sm font-medium ${tab === 'generate' ? 'border-primary-500 text-primary-700' : 'border-transparent text-slate-500'}`} onClick={() => setTab('generate')}>{tr("生成")}</button>
+                <button aria-pressed={tab === 'decode'} className={`border-b-2 px-3 py-3 text-sm font-medium ${tab === 'decode' ? 'border-primary-500 text-primary-700' : 'border-transparent text-slate-500'}`} onClick={() => setTab('decode')}>{tr("解析")}</button>
             </div>
             {tab === 'generate' ? (
             <CardContent className="flex-1 grid gap-5 overflow-auto lg:grid-cols-[1fr_24rem]">
@@ -447,8 +453,8 @@ export const QrCodeTool: React.FC = () => {
                     <div>
                         {mode === 'text' && (
                             <>
-                                <label className="block text-sm font-medium text-slate-700 mb-1">{tr("内容 (文本 / URL)")}</label>
-                                <textarea
+                                <label htmlFor="qr-content" className="block text-sm font-medium text-slate-700 mb-1">{tr("内容 (文本 / URL)")}</label>
+                                <textarea id="qr-content"
                                     value={text}
                                     onChange={e => setText(e.target.value)}
                                     className="w-full h-32 p-3 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-200 resize-none"
@@ -459,7 +465,7 @@ export const QrCodeTool: React.FC = () => {
                             <div className="grid gap-3">
                                 <input className="p-2 border rounded-lg" placeholder="SSID" value={wifi.ssid} onChange={e => setWifi({ ...wifi, ssid: e.target.value })} />
                                 <input className="p-2 border rounded-lg" placeholder={tr("密码")} value={wifi.password} onChange={e => setWifi({ ...wifi, password: e.target.value })} />
-                                <select className="p-2 border rounded-lg bg-white" value={wifi.encryption} onChange={e => setWifi({ ...wifi, encryption: e.target.value })}>
+                                <select aria-label={tr("加密方式")} className="p-2 border rounded-lg bg-white" value={wifi.encryption} onChange={e => setWifi({ ...wifi, encryption: e.target.value })}>
                                     <option>WPA</option>
                                     <option>WEP</option>
                                     <option>nopass</option>
@@ -482,8 +488,8 @@ export const QrCodeTool: React.FC = () => {
                         )}
                     </div>
                     <div>
-                         <label className="block text-sm font-medium text-slate-700 mb-1">{tr("尺寸 (")}{size}px)</label>
-                         <input
+                         <label htmlFor="qr-size" className="block text-sm font-medium text-slate-700 mb-1">{tr("尺寸 (")}{size}px)</label>
+                         <input id="qr-size"
                             type="range"
                             min="100"
                             max="500"
@@ -506,17 +512,15 @@ export const QrCodeTool: React.FC = () => {
                 </div>
             </CardContent>
             ) : (
-            <CardContent className="flex-1 grid gap-6 p-6 md:grid-cols-2">
-                <label className="tool-upload flex min-h-[300px] cursor-pointer flex-col items-center justify-center gap-3 p-6 text-center">
-                    <Upload className="h-10 w-10 text-slate-400" />
-                    <div className="text-sm font-medium text-slate-700">{tr("上传二维码图片")}</div>
-                    <div className="text-xs text-slate-500">{tr("PNG、JPG、WebP 均可，本地 Canvas 解析")}</div>
-                    <input type="file" accept="image/*" className="hidden" onChange={event => event.target.files?.[0] && decodeFile(event.target.files[0])} />
-                </label>
+            <CardContent className="grid min-h-0 flex-1 gap-5 overflow-auto md:grid-cols-2">
+                <div className="min-w-0 [&_.workflow-upload_label]:h-full md:[&_.workflow-upload]:h-full">
+                    <FileDropzone accept="image/*" title="上传二维码图片" hint="PNG、JPG、WebP 均可，本地 Canvas 解析"
+                        onFiles={files => { if (files[0]) decodeFile(files[0]); }} />
+                </div>
                 <div className="tool-panel flex min-h-[300px] flex-col gap-3 p-4">
                     <div className="text-sm font-semibold text-slate-700">{tr("解析结果")}</div>
-                    {decodeError && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{decodeError}</div>}
-                    <textarea readOnly className="min-h-0 flex-1 resize-none rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-sm" value={decodedText} placeholder={tr("解析出的文本会显示在这里")} />
+                    {decodeError && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{decodeError}</div>}
+                    <textarea aria-label={tr("二维码内容")} readOnly className="min-h-0 flex-1 resize-none rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-sm" value={decodedText} placeholder={tr("解析出的文本会显示在这里")} />
                     <Button variant="secondary" disabled={!decodedText} onClick={() => copy(decodedText)}>{copied ? tr('已复制') : tr('复制结果')}</Button>
                 </div>
             </CardContent>

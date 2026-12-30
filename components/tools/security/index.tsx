@@ -21,12 +21,12 @@ export const BasicAuthTool: React.FC = () => {
       <CardContent className="grid gap-5 overflow-auto lg:grid-cols-2 content-start">
         <div className="tool-panel p-5 space-y-4">
           <div>
-            <FieldLabel>{tr("用户名")}</FieldLabel>
-            <Input value={username} onChange={event => setUsername(event.target.value)} />
+            <FieldLabel htmlFor="basic-user">{tr("用户名")}</FieldLabel>
+            <Input id="basic-user" value={username} onChange={event => setUsername(event.target.value)} />
           </div>
           <div>
-            <FieldLabel>{tr("密码")}</FieldLabel>
-            <Input type="password" value={password} onChange={event => setPassword(event.target.value)} />
+            <FieldLabel htmlFor="basic-password">{tr("密码")}</FieldLabel>
+            <Input id="basic-password" type="password" value={password} onChange={event => setPassword(event.target.value)} />
           </div>
         </div>
         <div className="tool-panel p-5 space-y-4">
@@ -92,14 +92,14 @@ export const CertificateParserTool: React.FC = () => {
     <Card className="h-full flex flex-col">
       <CardHeader title={tr("证书/密钥文本解析与一致性校验")} description={tr("解析 PEM 格式证书、RSA/EC 私钥结构，并支持 SSL 数字证书公私钥对一致性离线断言配对校验。")} />
       <CardContent className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-auto lg:grid-cols-[1.3fr_1fr]">
-        <div className="flex min-h-0 flex-col gap-4">
-          <div className="flex-1 flex min-h-0 flex-col gap-2">
-            <FieldLabel hint={tr("支持 CERTIFICATE, CERTIFICATE REQUEST 等 PEM 文本")}>{tr("X.509 公钥证书 (Certificate PEM)")}</FieldLabel>
-            <Textarea className="min-h-64 flex-1 resize-y font-mono text-xs leading-5" value={pem} onChange={event => setPem(event.target.value)} />
+        <div className="flex flex-col gap-4">
+          <div className="flex-1 flex flex-col gap-2">
+            <FieldLabel htmlFor="certificate-pem" hint={tr("支持 CERTIFICATE, CERTIFICATE REQUEST 等 PEM 文本")}>{tr("X.509 公钥证书 (Certificate PEM)")}</FieldLabel>
+            <Textarea id="certificate-pem" className="min-h-64 flex-1 resize-y font-mono text-xs leading-5" value={pem} onChange={event => setPem(event.target.value)} />
           </div>
           <details className="tool-panel p-4" open={!!privateKeyPem || undefined}><summary className="cursor-pointer text-sm font-semibold text-slate-600">{tr("可选：校验证书与私钥配对")}</summary><div className="flex min-h-0 flex-col gap-2 mt-4">
-            <FieldLabel hint={tr("支持 RSA / PKCS#8 格式私钥对配对一致性校验")}>{tr("配套私钥 (Private Key PEM - 用于配对验证)")}</FieldLabel>
-            <Textarea
+            <FieldLabel htmlFor="certificate-key" hint={tr("支持 RSA / PKCS#8 格式私钥对配对一致性校验")}>{tr("配套私钥 (Private Key PEM - 用于配对验证)")}</FieldLabel>
+            <Textarea id="certificate-key"
               className="min-h-40 resize-y font-mono text-xs leading-5"
               value={privateKeyPem}
               onChange={event => setPrivateKeyPem(event.target.value)}

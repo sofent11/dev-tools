@@ -257,6 +257,7 @@ export const StringEscaper: React.FC = () => {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       loadFileBytes(e.target.files[0]);
+      e.target.value = '';
     }
   };
 

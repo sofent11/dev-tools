@@ -35,9 +35,11 @@ for (const [tool, input, content] of [
     if (tool === 'json') {
       await button(page, '格式化').click();
       await button(page, '继续处理').click();
-      await page.locator('a[href="/tools/text-markup-studio"]').first().click();
+      await page.locator('aside').getByRole('link', { name: '全部工具', exact: true }).click();
+      await page.locator('.directory-link[href="/tools/text-markup-studio#case"]').click();
       await expect(editor(page, '原始文本')).toBeVisible();
-      await page.locator('a[href="/tools/data-format-studio"]').first().click();
+      await page.locator('aside').getByRole('link', { name: '全部工具', exact: true }).click();
+      await page.locator('.directory-link[href="/tools/data-format-studio#json"]').click();
       await button(page, '压缩').click();
       await expect(editor(page, '压缩结果')).toHaveValue(content);
     } else if (tool !== 'markdown') {

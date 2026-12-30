@@ -1,3 +1,4 @@
+import { useToolMode } from '../shared/toolNavigation';
 import { componentIdentifier, serializeAttributes, serializeJsxNode } from './jsxSerializer';
 import { useDraftState } from '../shared/useDraftState';
 import { translateUi as tr, useLocaleRender } from '../../../src/i18n/render';
@@ -77,7 +78,7 @@ export const SvgToCssTool: React.FC = () => {
     <Card className="h-full flex flex-col">
       <CardHeader title={tr("SVG 转 CSS")} description={tr("粘贴 SVG，选择背景或蒙版用途，复制对应 CSS。")} />
       <CardContent className="grid gap-5 overflow-auto lg:grid-cols-2">
-        <div className="flex flex-col gap-3"><FieldLabel hint={tr("实时转换")}>{tr("原始 SVG")}</FieldLabel><Textarea className="min-h-80 resize-y font-mono text-xs" value={svg} onChange={event => setSvg(event.target.value)} /><Button size="sm" variant="ghost" className="self-start" onClick={() => setSvg('')}>{tr("清空")}</Button></div>
+        <div className="flex flex-col gap-3"><FieldLabel htmlFor="svg-css-source" hint={tr("实时转换")}>{tr("原始 SVG")}</FieldLabel><Textarea id="svg-css-source" className="min-h-80 resize-y font-mono text-xs" value={svg} onChange={event => setSvg(event.target.value)} /><Button size="sm" variant="ghost" className="self-start" onClick={() => setSvg('')}>{tr("清空")}</Button></div>
         <div className="space-y-4 min-w-0"><div className="flex gap-2"><Button size="sm" variant={mode === 'background' ? 'primary' : 'secondary'} onClick={() => setMode('background')}>{tr("背景图")}</Button><Button size="sm" variant={mode === 'mask' ? 'primary' : 'secondary'} onClick={() => setMode('mask')}>{tr("蒙版")}</Button></div>
           <div className="tool-panel min-h-36 flex items-center justify-center p-6"><div className="h-24 w-24 [&>svg]:w-full [&>svg]:h-full" dangerouslySetInnerHTML={{ __html: safePreview }} /></div>
           <div className="flex items-center justify-between gap-2"><FieldLabel>{mode === 'background' ? 'background-image' : 'mask-image'}</FieldLabel><Button size="sm" disabled={!svg.trim()} onClick={() => copy(output)} icon={copied ? <Check className="h-4 w-4"/> : <Copy className="h-4 w-4"/>}>{tr("复制 CSS")}</Button></div>
@@ -98,10 +99,10 @@ const RangeField: React.FC<{
   step?: number;
   unit?: string;
   onChange: (value: number) => void;
-}> = ({ label, value, min, max, step = 1, unit = 'px', onChange }) => { useLocaleRender(); return (
+}> = ({ label, value, min, max, step = 1, unit = 'px', onChange }) => { useLocaleRender(); const fieldId = React.useId(); return (
   <div>
-    <FieldLabel hint={tr(`${value}${unit}`)}>{tr(label)}</FieldLabel>
-    <input
+    <FieldLabel htmlFor={fieldId} hint={tr(`${value}${unit}`)}>{tr(label)}</FieldLabel>
+    <input id={fieldId}
       type="range"
       min={min}
       max={max}
@@ -115,7 +116,7 @@ const RangeField: React.FC<{
 
 export const CssGeneratorTool: React.FC = () => {
   useLocaleRender();
-  const [mode, setMode] = useState<CssGeneratorMode>('shadow');
+  const [mode, setMode] = useToolMode<CssGeneratorMode>('shadow');
   const [shadow, setShadow] = useState({ x: 0, y: 18, blur: 38, spread: -12, opacity: 0.28 });
   const [gradient, setGradient] = useState({ angle: 135, from: '#0f766e', to: '#f59e0b' });
   const [radius, setRadius] = useState({ tl: 28, tr: 8, br: 28, bl: 8 });
@@ -175,8 +176,8 @@ export const CssGeneratorTool: React.FC = () => {
           {mode === 'gradient' && (
             <>
               <RangeField label={tr("角度")} value={gradient.angle} min={0} max={360} unit="deg" onChange={angle => setGradient({ ...gradient, angle })} />
-              <div><FieldLabel>{tr("起始颜色")}</FieldLabel><Input type="color" value={gradient.from} onChange={event => setGradient({ ...gradient, from: event.target.value })} /></div>
-              <div><FieldLabel>{tr("结束颜色")}</FieldLabel><Input type="color" value={gradient.to} onChange={event => setGradient({ ...gradient, to: event.target.value })} /></div>
+              <div><FieldLabel htmlFor="gradient-start">{tr("起始颜色")}</FieldLabel><Input id="gradient-start" type="color" value={gradient.from} onChange={event => setGradient({ ...gradient, from: event.target.value })} /></div>
+              <div><FieldLabel htmlFor="gradient-end">{tr("结束颜色")}</FieldLabel><Input id="gradient-end" type="color" value={gradient.to} onChange={event => setGradient({ ...gradient, to: event.target.value })} /></div>
             </>
           )}
           {mode === 'radius' && (
@@ -207,7 +208,7 @@ export const CssGeneratorTool: React.FC = () => {
             }}
           >
             <div
-              className="flex min-h-56 max-w-full w-72 flex-col justify-center gap-3 border border-white/60 p-8 text-sm text-slate-800"
+              className="flex min-h-56 max-w-full w-72 flex-col justify-center gap-3 border border-white/60 p-8 text-sm text-[#283126]"
               style={{
                 ...(mode === 'shadow' ? { boxShadow: `${shadow.x}px ${shadow.y}px ${shadow.blur}px ${shadow.spread}px rgba(15, 23, 42, ${shadow.opacity})`, background: '#ffffff', borderRadius: 18 } : {}),
                 ...(mode === 'gradient' ? { background: `linear-gradient(${gradient.angle}deg, ${gradient.from}, ${gradient.to})`, color: '#fff', borderRadius: 18 } : {}),
@@ -403,13 +404,13 @@ export const SvgOptimizerTool: React.FC = () => {
       />
       <CardContent className="grid min-h-0 flex-1 gap-4 overflow-auto lg:grid-cols-2">
         {/* Left Side: Original XML Input (Flexible and tall) */}
-        <div className="flex min-h-0 flex-col gap-2">
-          <FieldLabel hint={`${before} bytes`}>{tr("原始 SVG XML 源代码")}</FieldLabel>
-          <Textarea className="min-h-80 flex-1 font-mono text-xs leading-relaxed" value={svg} onChange={event => setSvg(event.target.value)} />
+        <div className="flex flex-col gap-2">
+          <FieldLabel htmlFor="svg-source" hint={`${before} bytes`}>{tr("原始 SVG XML 源代码")}</FieldLabel>
+          <Textarea id="svg-source" className="min-h-80 flex-1 font-mono text-xs leading-relaxed" value={svg} onChange={event => setSvg(event.target.value)} />
         </div>
 
         {/* Right Side: Preview Tabs & Analytics */}
-        <div className="flex min-h-0 flex-col gap-3">
+        <div className="flex flex-col gap-3">
           {/* Top Level Stats Panel */}
           <div className="grid gap-3 text-sm grid-cols-3">
             <div className="tool-panel p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl">
@@ -451,8 +452,8 @@ export const SvgOptimizerTool: React.FC = () => {
           </div>
 
           {/* Combined Visual workbench container */}
-          <div className="min-h-0 flex-1 flex flex-col bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-            {previewTab === 'render' && <div className="bg-white dark:bg-slate-950 p-8 min-h-72 flex items-center justify-center overflow-auto flex-1 [&>svg]:max-w-full" dangerouslySetInnerHTML={{ __html: safeOptimizedSvg }} />}
+          <div className="min-h-72 flex-1 flex flex-col bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+            {previewTab === 'render' && <div tabIndex={0} role="region" aria-label={tr("优化预览")} className="bg-white dark:bg-slate-950 p-8 min-h-0 flex items-center justify-center overflow-auto flex-1 [&>svg]:max-w-full [&>svg]:max-h-full" dangerouslySetInnerHTML={{ __html: safeOptimizedSvg }} />}
             {previewTab === 'code' && <CodePanel className="min-h-72 flex-1 overflow-auto whitespace-pre-wrap text-xs font-mono p-4">{result.data || tr('优化结果将在这里显示')}</CodePanel>}
 
             {previewTab === 'diff' && (
@@ -586,17 +587,17 @@ export const HtmlToJsxTool: React.FC = () => {
         }
       />
       <CardContent className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-auto lg:grid-cols-2">
-        <div className="flex min-h-0 flex-col gap-2">
-          <div className="flex items-center justify-between"><FieldLabel>{tr("HTML 源代码")}</FieldLabel><Button size="sm" variant="ghost" onClick={() => setHtml('')}>{tr("清空")}</Button></div>
-          <Textarea
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between"><FieldLabel htmlFor="html-source">{tr("HTML 源代码")}</FieldLabel><Button size="sm" variant="ghost" onClick={() => setHtml('')}>{tr("清空")}</Button></div>
+          <Textarea id="html-source"
             className="min-h-80 flex-1 font-mono text-xs leading-relaxed"
             value={html}
             onChange={event => setHtml(event.target.value)}
           />
         </div>
-        <div className="flex min-h-0 flex-col gap-2">
+        <div className="flex flex-col gap-2">
           <FieldLabel hint={tr("实时转换")}>{tr("React JSX 输出")}</FieldLabel>
-          <CodePanel className="min-h-80 flex-1 overflow-auto whitespace-pre font-mono text-xs leading-relaxed bg-slate-950 text-emerald-400 p-4">
+          <CodePanel tabIndex={0} role="region" aria-label={tr("React JSX 输出")} className="min-h-80 flex-1 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-xs leading-relaxed bg-slate-950 text-emerald-400 p-4">
             {jsxResult || tr('// 转换结果将在这里实时显示')}
           </CodePanel>
         </div>
@@ -715,8 +716,8 @@ export const SvgToReactTool: React.FC = () => {
       <CardContent className="grid min-h-0 flex-1 gap-5 overflow-auto lg:grid-cols-[20rem_minmax(0,1fr)]">
         <div className="min-w-0 space-y-4">
           <div>
-            <FieldLabel>{tr("组件命名")}</FieldLabel>
-            <Input value={componentName} onChange={e => setComponentName(e.target.value)} placeholder="e.g. MyIcon" />
+            <FieldLabel htmlFor="component-name">{tr("组件命名")}</FieldLabel>
+            <Input id="component-name" value={componentName} onChange={e => setComponentName(e.target.value)} placeholder="e.g. MyIcon" />
           </div>
 
           <div className="grid grid-cols-2 gap-2">
@@ -746,8 +747,8 @@ export const SvgToReactTool: React.FC = () => {
           </div></details>
 
           <div className="flex flex-col gap-2">
-            <FieldLabel hint={tr("实时生成组件")}>{tr("原始 SVG 源码")}</FieldLabel>
-            <Textarea
+            <FieldLabel htmlFor="react-svg-source" hint={tr("实时生成组件")}>{tr("原始 SVG 源码")}</FieldLabel>
+            <Textarea id="react-svg-source"
               className="h-44 font-mono text-[10px] leading-normal"
               value={svg}
               onChange={e => setSvg(e.target.value)}
@@ -755,9 +756,9 @@ export const SvgToReactTool: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-col gap-2">
+        <div className="flex min-w-0 flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2"><FieldLabel>{tr("React 组件代码")}</FieldLabel>{svg.trim() && !reactComponentCode && <span role="alert" className="text-sm text-red-600">{tr("SVG 格式无效，请检查 XML 标签。")}</span>}<Button size="sm" variant="secondary" disabled={!reactComponentCode} onClick={() => { const name = componentIdentifier(componentName); const url = URL.createObjectURL(new Blob([reactComponentCode],{ type: 'text/plain' })); const a=document.createElement('a'); a.href=url; a.download=`${name}.${isTs ? 'tsx' : 'jsx'}`; a.click(); setTimeout(() => URL.revokeObjectURL(url),1000); }} icon={<Download className="h-4 w-4" />}>{tr("下载组件")}</Button></div>
-          <CodePanel className="min-h-[26rem] min-w-0 flex-1 overflow-auto whitespace-pre font-mono text-[11px] leading-relaxed bg-slate-950 text-emerald-400 p-4">
+          <CodePanel tabIndex={0} role="region" aria-label={tr("React 组件代码")} className="min-h-[26rem] min-w-0 flex-1 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-[11px] leading-relaxed bg-slate-950 text-emerald-400 p-4">
             {reactComponentCode || tr('// 组件输出将在这里实时渲染')}
           </CodePanel>
         </div>

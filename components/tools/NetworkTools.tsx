@@ -429,9 +429,9 @@ export const HttpBuilderTool: React.FC = () => {
             <CardContent className="flex-1 grid lg:grid-cols-2 gap-5 overflow-auto min-h-0">
 
                 {/* Left Side: Request Builder & Configurations (7 cols equivalent) */}
-                <div className="flex-1 flex flex-col gap-4 min-h-0">
+                <div className="flex-1 flex flex-col gap-4">
                     <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
-                        <select
+                        <select aria-label={tr("请求方法")}
                             className="p-2.5 border rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-xs font-bold focus:outline-none"
                             value={method}
                             onChange={e => editRequest({ method: e.target.value })}
@@ -445,7 +445,7 @@ export const HttpBuilderTool: React.FC = () => {
                             <option>OPTIONS</option>
                             {!['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS'].includes(method) && <option>{method}</option>}
                         </select>
-                        <input
+                        <input aria-label={tr("请求地址")}
                             className="flex-1 p-2.5 border rounded-xl font-mono text-xs border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-200"
                             placeholder="https://api.example.com/data"
                             value={url}
@@ -538,19 +538,19 @@ export const HttpBuilderTool: React.FC = () => {
                     )}
 
                     {/* Headers & Body config */}
-                    <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 min-h-0">
-                        <div className="flex flex-col gap-1.5 min-h-[120px]">
-                            <FieldLabel>Request Headers (JSON)</FieldLabel>
-                            <textarea
+                    <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="flex flex-col gap-1.5 min-h-40">
+                            <FieldLabel htmlFor="http-headers">Request Headers (JSON)</FieldLabel>
+                            <textarea id="http-headers"
                                 className="flex-1 w-full p-2.5 border rounded-xl font-mono text-xs bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 focus:outline-none resize-none leading-relaxed"
                                 value={headers}
                                 onChange={e => editRequest({ headers: e.target.value })}
                             />
                         </div>
-                        <div className="flex flex-col gap-1.5 min-h-[120px]">
+                        <div className="flex flex-col gap-1.5 min-h-40">
                             <div className="flex items-center justify-between gap-2">
-                                <FieldLabel>{bodyMode === 'form-data' ? 'Form Data Body' : 'Request Body (String / Raw)'}</FieldLabel>
-                                <select
+                                <FieldLabel htmlFor="http-body">{bodyMode === 'form-data' ? 'Form Data Body' : 'Request Body (String / Raw)'}</FieldLabel>
+                                <select aria-label={tr("请求体格式")}
                                     className="p-1.5 border rounded-lg bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-[11px] font-semibold focus:outline-none"
                                     value={bodyMode}
                                     onChange={e => editRequest({ bodyMode: e.target.value as RequestBodyMode })}
@@ -559,7 +559,7 @@ export const HttpBuilderTool: React.FC = () => {
                                     <option value="form-data">multipart/form-data</option>
                                 </select>
                             </div>
-                            <textarea
+                            <textarea id="http-body"
                                 className="flex-1 w-full p-2.5 border rounded-xl font-mono text-xs bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 focus:outline-none resize-none leading-relaxed"
                                 value={body}
                                 placeholder={tr(bodyMode === 'form-data' ? 'layout=earring_text\nartifact=dxf\ntext=Mimi' : 'Raw request payload')}
@@ -575,18 +575,18 @@ export const HttpBuilderTool: React.FC = () => {
                 </div>
 
                 {/* Right Side: Response View & Local Mock Sandbox (5 cols equivalent) */}
-                <div className="min-w-0 flex flex-col gap-4 min-h-0">
+                <div className="min-w-0 flex flex-col gap-4">
 
                     {/* Tabbed Response & Code Gen Card */}
                     <div className="flex-1 flex flex-col border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden min-h-[360px]">
                         <div className="bg-slate-50 dark:bg-slate-950 px-3 py-1.5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center flex-none">
                             <div className="flex gap-2">
                                 <button
-                                    className={`px-2.5 py-1 text-[10px] font-bold rounded transition-all ${resTab === 'response' ? 'bg-primary-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}`}
+                                    className={`min-h-8 px-2.5 py-1 text-xs font-bold rounded transition-all ${resTab === 'response' ? 'bg-primary-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}`}
                                     onClick={() => setResTab('response')}
                                 >{tr("响应结果")}</button>
                                 <button
-                                    className={`px-2.5 py-1 text-[10px] font-bold rounded transition-all ${resTab === 'export' ? 'bg-primary-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}`}
+                                    className={`min-h-8 px-2.5 py-1 text-xs font-bold rounded transition-all ${resTab === 'export' ? 'bg-primary-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}`}
                                     onClick={() => setResTab('export')}
                                 >
                                     {tr("导出请求代码")}</button>
@@ -598,7 +598,7 @@ export const HttpBuilderTool: React.FC = () => {
                             <Button size="sm" variant="ghost" disabled={loading || !response} onClick={() => copyResponse(response)} icon={responseCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}>{tr("复制响应")}</Button>
                         </div>}
                         {resTab === 'response' ? (
-                            <textarea
+                            <textarea aria-label={tr('响应结果')}
                                 readOnly
                                 className="flex-1 p-3 bg-slate-950 border-0 outline-none font-mono text-xs text-emerald-400 leading-relaxed resize-none overflow-auto"
                                 value={response}
@@ -1022,8 +1022,8 @@ export const PingAnalyzerTool: React.FC = () => {
             <CardContent className="flex-1 overflow-auto p-6 space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end text-xs">
                     <div className="md:col-span-4 space-y-1.5">
-                        <FieldLabel>{tr("嗅探节点服务器")}</FieldLabel>
-                        <select
+                        <FieldLabel htmlFor="ping-server">{tr("嗅探节点服务器")}</FieldLabel>
+                        <select id="ping-server"
                             value={target}
                             onChange={e => setTarget(e.target.value)}
                             className="w-full p-2 border rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 font-semibold"
@@ -1038,8 +1038,8 @@ export const PingAnalyzerTool: React.FC = () => {
 
                     {target === 'custom' && (
                         <div className="md:col-span-4 space-y-1.5">
-                            <FieldLabel>{tr("自定义请求 URL (需支持 HEAD/GET)")}</FieldLabel>
-                            <input
+                            <FieldLabel htmlFor="ping-url">{tr("自定义请求 URL (需支持 HEAD/GET)")}</FieldLabel>
+                            <input id="ping-url"
                                 value={customUrl}
                                 onChange={e => setCustomUrl(e.target.value)}
                                 placeholder="https://api.myhost.com/health"
@@ -1049,8 +1049,8 @@ export const PingAnalyzerTool: React.FC = () => {
                     )}
 
                     <div className="md:col-span-2 space-y-1.5">
-                        <FieldLabel>{tr("探测采样间隔")}</FieldLabel>
-                        <select
+                        <FieldLabel htmlFor="ping-interval">{tr("探测采样间隔")}</FieldLabel>
+                        <select id="ping-interval"
                             value={intervalMs}
                             onChange={e => setIntervalMs(Number(e.target.value))}
                             className="w-full p-2 border rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 font-mono"
@@ -1429,7 +1429,7 @@ export const WebSocketSseSandboxTool: React.FC = () => {
             />
             <CardContent className="flex-1 grid lg:grid-cols-2 gap-5 overflow-auto min-h-0">
                 {/* Left Side: Connection & Configuration Panel */}
-                <div className="flex-1 flex flex-col gap-4 min-h-0">
+                <div className="flex-1 flex flex-col gap-4">
                     <div className="p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                         <div className="flex gap-3">
                             <label className="flex items-center gap-1.5 font-bold cursor-pointer">
@@ -1463,7 +1463,7 @@ export const WebSocketSseSandboxTool: React.FC = () => {
                                 <span>SSE (Server-Sent Events)</span>
                             </label>
                         </div>
-                        <label className="flex items-center gap-2 font-bold cursor-pointer text-emerald-600 dark:text-emerald-400">
+                        <label className="flex items-center gap-2 font-bold cursor-pointer text-emerald-700 dark:text-emerald-400">
                             <input
                                 type="checkbox" checked={useMockServer}
                                 onChange={e => {
@@ -1499,8 +1499,8 @@ export const WebSocketSseSandboxTool: React.FC = () => {
 
                             <details className="tool-panel p-3"><summary className="cursor-pointer text-xs font-semibold text-slate-600 mb-3">{tr("子协议与握手说明")}</summary>                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="flex flex-col gap-1.5">
-                                    <FieldLabel>{tr("子协议 (Subprotocols, 逗号分隔)")}</FieldLabel>
-                                    <input
+                                    <FieldLabel htmlFor="ws-protocol">{tr("子协议 (Subprotocols, 逗号分隔)")}</FieldLabel>
+                                    <input id="ws-protocol"
                                         className="p-2 border rounded-xl font-mono text-xs border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus:outline-none"
                                         placeholder={tr("mqtt, soap (可选)")}
                                         value={protocols}
@@ -1518,8 +1518,8 @@ export const WebSocketSseSandboxTool: React.FC = () => {
 </details>
                             {/* Send Message Area */}
                             <div className="flex flex-col gap-1.5">
-                                <FieldLabel>{tr("发送消息负荷 (Message Body)")}</FieldLabel>
-                                <textarea
+                                <FieldLabel htmlFor="ws-message">{tr("发送消息负荷 (Message Body)")}</FieldLabel>
+                                <textarea id="ws-message"
                                     className="w-full h-36 p-2.5 border rounded-xl font-mono text-xs bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 focus:outline-none resize-none leading-relaxed"
                                     value={message}
                                     onChange={e => setMessage(e.target.value)}
@@ -1592,20 +1592,20 @@ export const WebSocketSseSandboxTool: React.FC = () => {
 
                 {/* Right Side: Log Time-Grid Grid View Console */}
                 <div className="min-w-0 flex flex-col border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden min-h-[360px] shrink-0 bg-slate-950">
-                    <div className="px-4 py-2.5 border-b border-slate-850 flex justify-between items-center flex-none">
+                    <div className="px-4 py-2.5 border-b border-slate-850 flex flex-wrap gap-2 justify-between items-center flex-none">
                         <div className="flex items-center gap-2">
                             <div className={`w-2.5 h-2.5 rounded-full ${isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-slate-600'}`}></div>
                             <span className="text-[10px] font-bold text-slate-300 uppercase tracking-widest">{tr("长连接事件诊断控制台")}</span>
                         </div>
                         <button
                             onClick={clearLogs}
-                            className="text-[10px] px-2 py-0.5 border border-slate-800 hover:border-slate-700 rounded text-slate-500 hover:text-slate-300 font-bold transition-all"
+                            className="min-h-8 px-2 text-xs border border-slate-800 hover:border-slate-700 rounded text-slate-500 hover:text-slate-300 font-bold transition-all"
                         >{tr("清屏")}</button><Button size="sm" variant="ghost" disabled={!logs.length} onClick={() => copyLogs(logs.map(log => `[${log.time}] ${log.type}: ${log.msg}`).join('\n'))}>{logsCopied ? tr('已复制') : tr('复制日志')}</Button>
                     </div>
 
                     <div className="flex-1 p-3 font-mono text-xs leading-relaxed overflow-y-auto space-y-2 select-text scrollbar-thin">
                         {logs.length === 0 ? (
-                            <div className="h-full flex flex-col items-center justify-center text-slate-600 space-y-2 select-none">
+                            <div className="h-full flex flex-col items-center justify-center text-slate-300 space-y-2 select-none">
                                 <Activity className="w-8 h-8 stroke-1 animate-pulse" />
                                 <p>{tr("等待网络连接建立以捕获长数据交互帧...")}</p>
                             </div>

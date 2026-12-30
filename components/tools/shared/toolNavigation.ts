@@ -1,6 +1,8 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { resolveToolRoute, TOOLS } from '../registry';
 import catalog from '../../../src/tool-catalog.json';
+import { Category } from '../../../types';
+import { resolveMode } from '../navigation/toolModes';
 
 const TOOL_ROUTE_PREFIX = 'tools';
 
@@ -25,7 +27,31 @@ const getAppPathname = () => {
 
 export const getToolPath = (studioId: string) => getBasePath() + '/' + TOOL_ROUTE_PREFIX + '/' + encodeURIComponent(studioId);
 
-type ToolPage = typeof catalog[number];
+export type ToolPage = typeof catalog[number];
+export type DirectoryView = 'all' | 'favorites' | 'recent' | Category;
+export type LocationState = ActivePage | { view: DirectoryView };
+
+const categories = Object.entries(Category);
+
+export function directoryPath(view: DirectoryView = 'all') {
+  const root = getBasePath() + '/';
+  if (view === 'all') return root;
+  const id = categories.find(([, name]) => name === view)?.[0].toLowerCase();
+  return root + (id ? '?category=' + id : '?view=' + view);
+}
+
+export function readLocation(): LocationState {
+  const { hash, searchParams } = new URL(window.location.href);
+  // The root used to accept ?tab= and #tool links. Never turn those into a
+  // directory visit or push the previous default tool into a new user's history.
+  if (getAppPathname() === '/' && !hash && !searchParams.has('tab')) {
+    const view = searchParams.get('view');
+    const category = categories.find(([key]) => key.toLowerCase() === searchParams.get('category'));
+    return { view: view === 'favorites' || view === 'recent' ? view : category?.[1] ?? 'all' };
+  }
+  const page = readToolPage();
+  return { page, mode: resolveMode(page.id, searchParams.get('panel')) };
+}
 
 export function resolvePage(studioId: string, ...candidates: (string | undefined | null)[]): ToolPage {
   const pages = catalog.filter(page => page.studioId === studioId);
@@ -68,10 +94,14 @@ export interface JsonTransfer {
 export interface ActivePage {
   page: ToolPage;
   incoming?: JsonTransfer;
+  mode?: string;
 }
 
+export type NavigationOptions = Omit<ActivePage, 'page'>;
+
 interface ToolNavigation extends ActivePage {
-  navigate: (studioId: string, tabId?: string, incoming?: JsonTransfer) => void;
+  favorite: ReactNode;
+  navigate: (studioId: string, tabId?: string, options?: NavigationOptions) => void;
   dismiss: () => void;
 }
 
@@ -80,4 +110,12 @@ export function useToolNavigation() {
   const navigation = useContext(ToolNavigationContext);
   if (!navigation) throw new Error('Tool navigation is unavailable');
   return navigation;
+}
+
+export function useToolMode<T extends string>(initial: T) {
+  const { page, mode, navigate } = useToolNavigation();
+  const select = (next: T) => {
+    if (next !== (mode ?? initial)) navigate(page.studioId, page.id, { mode: next });
+  };
+  return [mode ?? initial, select] as const;
 }

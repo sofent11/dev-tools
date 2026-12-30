@@ -53,11 +53,12 @@ Select.displayName = 'Select';
 export const FieldLabel: React.FC<{
   children: React.ReactNode;
   hint?: React.ReactNode;
+  htmlFor?: string;
   className?: string;
-}> = ({ children, hint, className = '' }) => {
+}> = ({ children, hint, htmlFor, className = '' }) => {
   useLocaleRender();
   return (
-  <label className={twMerge('field-label', className)}>
+  <label htmlFor={htmlFor} className={twMerge('field-label', className)}>
     <span>{tr(children)}</span>
     {hint && <span className="text-xs font-medium text-slate-400">{tr(hint)}</span>}
   </label>
@@ -71,12 +72,11 @@ export const ToolShell: React.FC<{
   <div className={twMerge('flex h-full min-h-0 flex-col gap-4', className)}>{children}</div>
 );
 
-export const CodePanel: React.FC<{
-  children?: React.ReactNode;
-  className?: string;
+export const CodePanel: React.FC<React.HTMLAttributes<HTMLDivElement> & {
   muted?: boolean;
-}> = ({ children, className = '', muted = false }) => (
+}> = ({ children, className = '', muted = false, ...props }) => (
   <div
+    {...props}
     className={twMerge(
       muted
         ? 'rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-sm text-slate-700'

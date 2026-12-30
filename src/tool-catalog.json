@@ -247,8 +247,8 @@
   {
     "studioId": "encoding-binary-studio",
     "id": "url",
-    "name": "URL 编码",
-    "description": "URL 参数转义",
+    "name": "URL 编解码",
+    "description": "URL 参数编码与解码",
     "stage": "supported",
     "route": "/tools/encoding-binary-studio#url"
   },
@@ -379,7 +379,7 @@
     "id": "pdf",
     "name": "PDF 工具箱",
     "isDefault": true,
-    "description": "合并 / 转图片",
+    "description": "合并、拆分、旋转页面或转 PNG",
     "stage": "supported",
     "route": "/tools/file-document-studio#pdf"
   },
@@ -412,7 +412,7 @@
     "id": "image",
     "name": "图片压缩/转换",
     "isDefault": true,
-    "description": "压缩 / 格式转换",
+    "description": "压缩、格式转换、表情包拆分与矢量化",
     "stage": "supported",
     "route": "/tools/image-media-studio#image"
   },
@@ -501,7 +501,7 @@
     "studioId": "security-key-studio",
     "id": "hash",
     "name": "Hash 生成",
-    "description": "SHA1, SHA256, SHA512",
+    "description": "MD5, SHA1, SHA256, SHA512",
     "stage": "supported",
     "route": "/tools/security-key-studio#hash"
   },
@@ -613,15 +613,15 @@
   {
     "studioId": "generator-utility-studio",
     "id": "qrcode",
-    "name": "二维码生成",
-    "description": "文本/WiFi/名片生成器",
+    "name": "二维码生成与识别",
+    "description": "生成二维码或上传图片识别内容",
     "stage": "supported",
     "route": "/tools/generator-utility-studio#qrcode"
   },
   {
     "studioId": "time-ops-studio",
     "id": "unix-time-studio",
-    "name": "时间与时区工作室",
+    "name": "时间戳与时区转换",
     "isDefault": true,
     "description": "高精度秒级/毫秒时间戳转换、多维世界时钟、Cron 执行预测与日期计算",
     "stage": "supported",

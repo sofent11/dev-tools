@@ -9,7 +9,7 @@ export const MEDIA_UX_MESSAGES: Record<string, string> = {
   '文件最大 64 MB，最多 500 帧，单帧最多 16,777,216 像素，累计最多 1.6 亿像素。打包前 PNG 总计最多 128 MB。': 'Limits are 64 MB per file, 500 frames, 16,777,216 pixels per frame, 160 million pixels overall and 128 MB of PNG files before zipping.',
   '最多': 'Up to',
   '文字首饰定制': 'Text jewelry designer',
-  '小学几何练习': 'Elementary geometry practice',
+  '小学几何练习': 'Geometry Practice',
   '自由作图与 JSON 步骤讲解': 'Free drawing and JSON-guided explanations',
   '本地蜂窝镂空 / STL 预览与导出': 'Local Voronoi lattice, STL preview and export',
   '个工作室': 'studios',

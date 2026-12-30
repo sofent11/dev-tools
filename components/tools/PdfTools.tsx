@@ -1,3 +1,4 @@
+import { useToolMode } from './shared/toolNavigation';
 import { translateUi as tr, useLocaleRender } from '../../src/i18n/render';
 import { runtimeAsset } from './shared/runtimeAssets';
 import React, { useEffect, useRef, useState } from 'react';
@@ -71,7 +72,7 @@ interface PdfPageItem {
 
 export const PdfTools: React.FC = () => {
   useLocaleRender();
-  const [activeTab, setActiveTab] = useState<'merge' | 'toImage'>('merge');
+  const [activeTab, setActiveTab] = useToolMode<'merge' | 'toImage'>('merge');
 
   return (
     <Card className="h-full flex flex-col">

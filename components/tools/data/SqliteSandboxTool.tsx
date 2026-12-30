@@ -117,7 +117,7 @@ export const SqliteSandboxTool: React.FC = () => {
   };
   return (
     <Card className="flex h-full flex-col">
-      <CardContent className="grid min-h-0 flex-1 gap-4 overflow-auto lg:grid-cols-[16rem_minmax(0,1fr)]">
+      <CardContent className="grid min-h-0 flex-1 gap-4 overflow-auto lg:grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[16rem_minmax(0,1fr)]">
         <div className="lg:col-span-2">
           <ContentToolbar status={<><span data-i18n-skip>{databaseName === '演示数据库' ? tr('演示数据库') : databaseName}</span> · {tables.length} {tr('张表')}</>}>
             <input type="file" accept=".sqlite,.db,.sqlite3" ref={fileInputRef} onChange={handleFileUpload} className="hidden" />
@@ -140,7 +140,7 @@ export const SqliteSandboxTool: React.FC = () => {
               <div className="space-y-3">
                 {tables.map(t => (
                   <div key={t.name} className="tool-panel p-2.5 rounded-lg text-xs">
-                    <button type="button" className="mb-2 flex w-full items-center justify-between gap-2 text-left font-mono font-semibold text-primary-700" onClick={() => editSql(`SELECT * FROM "${t.name.replace(/"/g, '""')}" LIMIT 100;`)}><span>{t.name}</span><span className="text-[10px]">{tr("查看数据 →")}</span></button>
+                    <button type="button" className="mb-1 flex min-h-8 w-full items-center justify-between gap-2 text-left font-mono font-semibold text-primary-700" onClick={() => editSql(`SELECT * FROM "${t.name.replace(/"/g, '""')}" LIMIT 100;`)}><span>{t.name}</span><span className="text-[10px]">{tr("查看数据 →")}</span></button>
                     <div className="space-y-1 font-mono text-[10px] text-slate-500">
                       {t.columns.map(c => (
                         <div key={c.name} className="flex justify-between">
@@ -183,7 +183,7 @@ export const SqliteSandboxTool: React.FC = () => {
         </div>
 
         {/* Right column: Terminal & Output */}
-        <div className="flex flex-col gap-4 min-h-0 flex-1 overflow-hidden">
+        <div className="flex flex-col gap-4 min-h-0 min-w-0 flex-1 overflow-auto">
           {isLoading && (
             <div className="p-3 bg-blue-50 text-blue-700 rounded-xl text-xs flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse" />
@@ -199,9 +199,9 @@ export const SqliteSandboxTool: React.FC = () => {
 
           {queryHistory.length > 0 && <details className="tool-panel p-3"><summary className="cursor-pointer text-xs font-medium">{tr("最近执行 ·")}{queryHistory.length}</summary><div className="mt-2 space-y-2">{queryHistory.map((query, index) => <button key={index} type="button" className="block w-full truncate rounded border p-2 text-left font-mono text-xs text-slate-500 hover:border-primary-300" onClick={() => editSql(query)}>{query}</button>)}</div></details>}
           {/* Terminal input */}
-          <div className="flex flex-col min-h-0 flex-1 gap-2">
+          <div className="flex flex-col shrink-0 gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <FieldLabel hint="⌘ / Ctrl + Enter">{tr("SQL 查询终端")}</FieldLabel>
+              <FieldLabel htmlFor="sqlite-query" hint="⌘ / Ctrl + Enter">{tr("SQL 查询终端")}</FieldLabel>
               <Button size="sm" variant="ghost" onClick={() => editSql('')}>{tr("清空查询")}</Button>
               <Button
                 size="sm"
@@ -210,10 +210,10 @@ export const SqliteSandboxTool: React.FC = () => {
                 icon={<Play className="w-4 h-4" />}
               >{tr("执行 SQL (Ctrl+Enter)")}</Button>
             </div>
-            <textarea
+            <textarea id="sqlite-query"
               aria-label={tr("SQL 查询终端")}
               placeholder={tr("输入 SQL，按 ⌘ / Ctrl + Enter 执行。")}
-              className="w-full min-h-44 resize-y p-3 font-mono text-xs bg-slate-950 text-emerald-400 rounded-xl border border-slate-800 focus:outline-none focus:border-emerald-500 resize-none leading-relaxed"
+              className="w-full min-h-28 h-[clamp(7rem,20vh,20rem)] resize-y p-3 font-mono text-xs bg-slate-950 text-emerald-400 rounded-xl border border-slate-800 focus:outline-none focus:border-emerald-500 leading-relaxed"
               value={sql}
               onChange={e => editSql(e.target.value)}
               onKeyDown={e => {
@@ -226,7 +226,7 @@ export const SqliteSandboxTool: React.FC = () => {
           </div>
 
           {/* Query Results / Terminal output */}
-          <div className="flex-[1.5] min-h-0 flex flex-col gap-2">
+          <div className="flex-1 min-h-44 flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2"><FieldLabel>{tr("运行结果")}</FieldLabel>{queryResult && <span className="text-xs text-slate-500" aria-live="polite">{queryResult.reduce((count, result) => count + result.values.length, 0)}{tr("行 ·")}{queryTime === null ? tr('就绪') : `${queryTime.toFixed(1)} ms`}</span>}</div>
 
             {queryError && (

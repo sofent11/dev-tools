@@ -27,8 +27,8 @@ test('Schema rejects unsupported constraints and retains drafts across tabs and 
 
 test('search finds a sub-tool and navigates directly to its tab', async ({ page }) => {
   await page.goto('/');
-  await page.getByPlaceholder('搜索工作室或工具...').fill('正则');
-  await page.getByRole('link', { name:/正则测试/ }).click();
+  await page.getByRole('searchbox', { name: '搜索工具' }).fill('正则');
+  await page.getByRole('navigation', { name: '搜索结果' }).getByRole('link', { name: /正则测试/ }).click();
   await expect(page).toHaveURL(/text-markup-studio#regex$/);
   await expect(page.getByLabel('正则表达式', { exact: true })).toBeVisible();
 });

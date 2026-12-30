@@ -19,7 +19,7 @@ const subTools: SubTool[] = [
   { id: 'base64', stage: 'supported', name: 'Base64 转换', description: '文本编码与解码', icon: Type, component: Base64Tool },
   { id: 'file-base64', stage: 'supported', name: '文件转 Base64', description: '文件转 Data URL', icon: FileArchive, component: FileBase64Tool },
   { id: 'hex-viewer', stage: 'supported', name: '十六进制 Hex 查看器', description: '文件字节级分析与魔数检测', icon: Eye, component: BinaryHexViewerTool },
-  { id: 'url', stage: 'supported', name: 'URL 编码', description: 'URL 参数转义', icon: Link, component: UrlTool },
+  { id: 'url', stage: 'supported', name: 'URL 编解码', description: 'URL 参数编码与解码', icon: Link, component: UrlTool },
   { id: 'escape', stage: 'supported', name: 'HTML/Uni 转义', description: 'HTML / Unicode', icon: Code, component: StringEscaper },
 ];
 

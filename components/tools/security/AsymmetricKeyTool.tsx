@@ -185,7 +185,7 @@ export const AsymmetricKeyTool: React.FC = () => {
       <CardContent className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-0 overflow-auto">
 
         {/* Left Side: Inputs and settings (5 cols) */}
-        <div className="lg:col-span-5 flex flex-col gap-4 min-h-0">
+        <div className="lg:col-span-5 flex flex-col gap-4">
           <div className="flex-1 flex flex-col gap-2 min-h-[220px]">
             <div className="flex justify-between items-center w-full">
               <FieldLabel hint={tr("支持 RSA (PKCS#1 / PKCS#8), EC 私钥, 公钥或标准 JWK JSON")}>
@@ -232,10 +232,10 @@ export const AsymmetricKeyTool: React.FC = () => {
         </div>
 
         {/* Right Side: Results & Audit Board (7 cols) */}
-        <div className="lg:col-span-7 flex flex-col gap-4 min-h-0">
+        <div className="lg:col-span-7 flex flex-col gap-4">
 
           {/* Result Output Card */}
-          <div className="flex-1 flex flex-col border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden min-h-[220px]">
+          <div className="flex-1 flex flex-col border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden min-h-64">
             <div className="bg-slate-50 dark:bg-slate-950 px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap gap-2 justify-between items-center flex-none">
               <div className="flex items-center gap-1.5">
                 <FileCode className="w-4 h-4 text-slate-500" />
@@ -267,7 +267,7 @@ export const AsymmetricKeyTool: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex-1 relative min-h-72 bg-slate-950 p-4">
+            <div className="flex-1 relative min-h-32 bg-slate-950 p-4">
               {errorMessage ? (
                 <div role="alert" className="absolute inset-0 p-4 bg-rose-950/20 text-rose-400 text-xs font-mono leading-relaxed overflow-auto border border-rose-900/30 m-4 rounded-lg">
                   <div className="flex items-start gap-2">

@@ -158,8 +158,8 @@ export const CronTool: React.FC = () => {
             ['weekday', tr('星期')],
           ] as const).map(([key, label]) => (
             <div key={key}>
-              <FieldLabel>{tr(label)}</FieldLabel>
-              <Select value={fields[key]} onChange={event => updateField(key, event.target.value)}>
+              <FieldLabel htmlFor={'cron-' + key}>{tr(label)}</FieldLabel>
+              <Select id={'cron-' + key} value={fields[key]} onChange={event => updateField(key, event.target.value)}>
                 {Array.from(new Set([...cronOptions[key], fields[key]])).map(item => <option key={item} value={item}>{item}</option>)}
               </Select>
             </div>
@@ -175,8 +175,8 @@ export const CronTool: React.FC = () => {
             {[[tr('每分钟'), '* * * * *'], [tr('每小时'), '0 * * * *'], [tr('每天 09:00'), '0 9 * * *'], [tr('工作日 09:00'), '0 9 * * 1-5']].map(([label,value]) => <Button key={value} size="sm" variant={expression === value ? 'primary' : 'secondary'} onClick={() => setExpression(value)}>{label}</Button>)}
           </div>
           <div>
-            <FieldLabel hint="minute hour day month weekday">{tr("Cron 表达式")}</FieldLabel>
-            <Input aria-invalid={!!preview.error} className="font-mono" value={expression} onChange={event => setExpression(event.target.value)} />
+            <FieldLabel htmlFor="cron-expression" hint="minute hour day month weekday">{tr("Cron 表达式")}</FieldLabel>
+            <Input id="cron-expression" aria-invalid={!!preview.error} className="font-mono" value={expression} onChange={event => setExpression(event.target.value)} />
           </div>
           {preview.error ? (
             <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{preview.error}</div>

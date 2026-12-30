@@ -2,6 +2,7 @@ import { translateUi as tr, useLocaleRender } from '../../../src/i18n/render';
 import { useDraftState } from '../shared/useDraftState';
 import React, { useMemo, useRef, useState } from 'react';
 import { FileUp } from 'lucide-react';
+import './unicodeTable.css';
 import { useI18n } from '../../../src/i18n';
 import { Button } from '../../ui/Button';
 import { ContentToolbar } from '../shared/ContentWorkflow';
@@ -66,9 +67,9 @@ const copyText = {
 type UnicodeCopy = Record<keyof typeof copyText['zh-CN'], string>;
 
 const DetailTable: React.FC<{ rows: UnicodeCharacterDetail[]; c: UnicodeCopy; encodings?: boolean }> = ({ rows, c, encodings = false }) => { useLocaleRender(); return ((
-  <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+  <div role="region" aria-label={c.chars} className="unicode-table rounded-lg border border-slate-200 dark:border-slate-800">
     <table className="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
-      <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-900 dark:text-slate-400">
+      <thead className="bg-slate-50 text-xs uppercase text-[var(--text-muted)]">
         <tr>
           <th className="px-3 py-2 text-left">{c.char}</th>
           <th className="px-3 py-2 text-left">{c.code}</th>
@@ -83,10 +84,13 @@ const DetailTable: React.FC<{ rows: UnicodeCharacterDetail[]; c: UnicodeCopy; en
           <tr key={`${row.codePointLabel}-${index}`} className="align-top">
             <td className="px-3 py-2 text-xl">{row.char}</td>
             <td className="px-3 py-2 font-mono text-primary-700 dark:text-primary-300">{row.codePointLabel}</td>
-            <td className="px-3 py-2">{row.name}</td>
-            <td className="px-3 py-2 text-slate-600 dark:text-slate-300">{row.block}</td>
-            <td className="px-3 py-2 font-mono text-xs">{row.utf8Hex}</td>
-            {encodings && <><td className="px-3 py-2 font-mono text-xs">{row.utf16Hex}</td><td className="px-3 py-2 font-mono text-xs">{row.utf16LeHex}</td></>}
+            <td className="px-3 py-2"><span aria-hidden="true">{c.name}</span>{row.name}</td>
+            <td className="px-3 py-2 text-slate-600 dark:text-slate-300"><span aria-hidden="true">{c.block}</span>{row.block}</td>
+            <td className="px-3 py-2 font-mono text-xs"><span aria-hidden="true">{c.utf8}</span>{row.utf8Hex}</td>
+            {encodings && <>
+              <td className="px-3 py-2 font-mono text-xs"><span aria-hidden="true">{c.utf16}</span>{row.utf16Hex}</td>
+              <td className="px-3 py-2 font-mono text-xs"><span aria-hidden="true">{c.utf16le}</span>{row.utf16LeHex}</td>
+            </>}
           </tr>
         ))}
       </tbody>
@@ -147,7 +151,7 @@ export const UnicodeInspector: React.FC = () => {
       {(analysis.characters.length > 500 || analysis.emojiSequences.length > 500) && <p className="text-xs text-slate-500">{tr('详情最多展示 500 项；区块统计包含全部分析结果。')}</p>}
     </section>
     <details className="tool-panel p-4"><summary className="cursor-pointer text-sm font-medium">{tr("按码点或名称查询 · 加载字符名称数据")}</summary><div className="mt-4 space-y-4">
-      <div className="flex flex-wrap items-center gap-3"><label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs"><FileUp className="h-4 w-4" />{c.loadData}<input type="file" accept=".txt" className="sr-only" onChange={handleUnicodeDataFile} /></label><span className="text-xs text-slate-500">{nameMap.size.toLocaleString()} {c.dataLoaded}</span>{dataError && <span role="alert" className="text-xs text-red-600">{tr(dataError)}</span>}</div>
+      <div className="flex flex-wrap items-center gap-3"><label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs focus-within:ring-2 focus-within:ring-primary-500"><FileUp className="h-4 w-4" />{c.loadData}<input type="file" accept=".txt" className="sr-only" onChange={handleUnicodeDataFile} /></label><span className="text-xs text-slate-500">{nameMap.size.toLocaleString()} {c.dataLoaded}</span>{dataError && <span role="alert" className="text-xs text-red-600">{tr(dataError)}</span>}</div>
       <div className="grid gap-4 lg:grid-cols-2"><div className="space-y-3"><label className="text-sm font-medium" htmlFor="unicode-code">{c.lookupCode}</label><input id="unicode-code" value={codeQuery} onChange={event => setCodeQuery(event.target.value)} placeholder={c.codePlaceholder} className="w-full rounded-lg border p-3 font-mono text-sm" />{codeLookup.error ? <p role="alert" className="text-xs text-red-600">{tr(codeLookup.error)}</p> : codeLookup.rows.length > 0 && <DetailTable rows={codeLookup.rows} c={c} encodings={encodings} />}</div><div className="space-y-3"><label className="text-sm font-medium" htmlFor="unicode-name">{c.lookupName}</label><input id="unicode-name" value={nameQuery} onChange={event => setNameQuery(event.target.value)} placeholder={c.namePlaceholder} className="w-full rounded-lg border p-3 font-mono text-sm" />{nameLookup.length > 0 ? <DetailTable rows={nameLookup} c={c} encodings={encodings} /> : nameQuery && <p className="text-xs text-slate-500">{c.noResults}</p>}</div></div>
     </div></details>
   </div>;

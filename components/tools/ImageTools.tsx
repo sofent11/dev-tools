@@ -1,3 +1,4 @@
+import { useToolMode } from './shared/toolNavigation';
 import React, { useEffect, useRef, useState } from 'react';
 import { translateUi as tr, useLocaleRender } from '../../src/i18n/render';
 import {
@@ -1406,13 +1407,13 @@ const StickerSplitterPanel: React.FC = () => {
 
 export const ImageTools: React.FC = () => {
   useLocaleRender();
-  const [activeTab, setActiveTab] = useState<'compress' | 'split' | 'vectorizer'>('compress');
+  const [activeTab, setActiveTab] = useToolMode<'compress' | 'split' | 'vectorizer'>('compress');
 
   return (
     <Card className="h-full flex flex-col">
       <CardHeader
-        title="Image Toolbox"
-        description="Compress images, convert formats, split sticker sheets, or vectorize bitmap images to SVGs offline."
+        title={tr("图片工具箱")}
+        description={tr("本地压缩图片、转换格式、拆分表情包或将位图转换为 SVG。")}
       />
       <Tabs>
         <TabButton active={activeTab === 'compress'} onClick={() => setActiveTab('compress')}>

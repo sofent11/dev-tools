@@ -673,12 +673,13 @@ export const CsgWorkbench: React.FC = () => {
 
     // Resize Handler
     const handleResize = () => {
-      if (!rendererRef.current) return;
+      if (!rendererRef.current || !container.clientWidth || !container.clientHeight) return;
       camera.aspect = container.clientWidth / container.clientHeight;
       camera.updateProjectionMatrix();
       rendererRef.current.setSize(container.clientWidth, container.clientHeight);
     };
-    window.addEventListener('resize', handleResize);
+    const observer = new ResizeObserver(handleResize);
+    observer.observe(container);
 
     // Render loop
     let animId: number;
@@ -695,7 +696,7 @@ export const CsgWorkbench: React.FC = () => {
 
     return () => {
       cancelAnimationFrame(animId);
-      window.removeEventListener('resize', handleResize);
+      observer.disconnect();
       
       scene.remove(tControls.getHelper());
       tControls.dispose(); controls.dispose();
@@ -992,8 +993,8 @@ export const CsgWorkbench: React.FC = () => {
       <div className="lg:col-span-3"><WorkflowSteps steps={['选择基准与工具实体', '调整并运算', '检查与导出网格']} active={resultGeometry ? 2 : 1} /></div>
       
       {/* 3D WebGL Canvas */}
-      <div className="lg:col-span-2 relative flex flex-col rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950 overflow-hidden shadow-inner">
-        <div ref={containerRef} className="flex-1 w-full h-[400px] lg:h-full" />
+      <div className="lg:col-span-2 relative flex min-h-80 min-w-0 flex-col rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950 overflow-hidden shadow-inner">
+        <div ref={containerRef} className="absolute inset-0" />
         
         {/* Canvas floating gizmo mode controls */}
         {!resultGeometry && selectedShape && (
@@ -1015,10 +1016,10 @@ export const CsgWorkbench: React.FC = () => {
         <div className="absolute top-4 left-4 flex items-center gap-3 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md px-3 py-1.5 rounded-lg border border-slate-200/50 dark:border-slate-800/50 shadow-sm z-10">
           <div className="flex items-center gap-1">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{tr("样式：")}</span>
-            <select
+            <select aria-label={tr("预览材质")}
               value={materialType}
               onChange={event => setMaterialType(event.target.value as MaterialType)}
-              className="text-[10px] font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-1.5 py-0.5 text-slate-700 dark:text-slate-200 focus:outline-none"
+              className="min-h-8 text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-1.5 py-0.5 text-slate-700 dark:text-slate-200 focus:outline-none"
             >
               <option value="default">{tr("默认风格")}</option>
               <option value="gold">{tr("🏆 皇家黄金")}</option>
@@ -1108,7 +1109,7 @@ export const CsgWorkbench: React.FC = () => {
                     <button
                       key={type}
                       onClick={() => addShape(type)}
-                      className="p-1 rounded bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-500 hover:text-slate-700 transition-colors cursor-pointer"
+                      className="p-1.5 rounded bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-500 hover:text-slate-700 transition-colors cursor-pointer"
                       title={tr(`添加${type === 'cube' ? '立方体' : type === 'sphere' ? '球体' : type === 'cylinder' ? '圆柱' : '圆锥'}`)}
                     >
                       <Plus className="w-3 h-3" />
@@ -1164,7 +1165,7 @@ export const CsgWorkbench: React.FC = () => {
                       </div>
 
                       {/* Icons operations */}
-                      <div className="flex items-center gap-1 opacity-60 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center gap-1">
                         {/* Base toggle */}
                         <button
                           onClick={(e) => {
@@ -1173,7 +1174,7 @@ export const CsgWorkbench: React.FC = () => {
                             // Deselect from tool list
                             setToolShapeIds(prev => ({ ...prev, [s.id]: false }));
                           }}
-                          className={`px-1 py-0.5 rounded text-[9px] font-bold ${isBase ? 'bg-primary-600 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800'}`}
+                          className={`min-h-7 px-1.5 rounded text-xs font-bold ${isBase ? 'bg-primary-600 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800'}`}
                           title={tr("设为布尔基准实体")}
                           aria-pressed={isBase}
                         >
@@ -1184,7 +1185,7 @@ export const CsgWorkbench: React.FC = () => {
                             toggleVisibility(s.id);
                           }}
                           aria-label={`${t(s.visible ? '隐藏' : '显示')} ${getShapeName(s)}`}
-                          className="p-1 rounded text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                          className="p-1.5 rounded text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                         >
                           {s.visible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                         </button>
@@ -1194,7 +1195,7 @@ export const CsgWorkbench: React.FC = () => {
                             deleteShape(s.id);
                           }}
                           aria-label={`${t('删除')} ${getShapeName(s)}`}
-                          className="p-1 rounded text-slate-400 hover:text-red-600"
+                          className="p-1.5 rounded text-slate-400 hover:text-red-600"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1278,15 +1279,15 @@ export const CsgWorkbench: React.FC = () => {
                     <p className="text-[10px] leading-4 text-slate-500">{tr('STL 不包含单位；尺寸按模型坐标显示，导出前请确认切片软件的单位。')}</p>
                     <div className="grid grid-cols-3 gap-2 text-[11px] text-center">
                       <div className="bg-white dark:bg-slate-900 p-1 rounded border border-slate-100 dark:border-slate-800">
-                        <span className="block text-[9px] text-slate-400 font-semibold">{tr("长度 (X)")}</span>
+                        <span className="block text-xs text-slate-400 font-semibold">{tr("长度 (X)")}</span>
                         <span className="font-bold text-slate-800 dark:text-slate-200">{selectedDim.x} u</span>
                       </div>
                       <div className="bg-white dark:bg-slate-900 p-1 rounded border border-slate-100 dark:border-slate-800">
-                        <span className="block text-[9px] text-slate-400 font-semibold">{tr("宽度 (Y)")}</span>
+                        <span className="block text-xs text-slate-400 font-semibold">{tr("宽度 (Y)")}</span>
                         <span className="font-bold text-slate-800 dark:text-slate-200">{selectedDim.y} u</span>
                       </div>
                       <div className="bg-white dark:bg-slate-900 p-1 rounded border border-slate-100 dark:border-slate-800">
-                        <span className="block text-[9px] text-slate-400 font-semibold">{tr("高度 (Z)")}</span>
+                        <span className="block text-xs text-slate-400 font-semibold">{tr("高度 (Z)")}</span>
                         <span className="font-bold text-slate-800 dark:text-slate-200">{selectedDim.z} u</span>
                       </div>
                     </div>
@@ -1360,19 +1361,19 @@ export const CsgWorkbench: React.FC = () => {
                     <div className="grid grid-cols-3 gap-1">
                       <button
                         onClick={() => alignShape('right')}
-                        className="text-[9px] py-0.5 font-medium bg-slate-50 hover:bg-slate-100 rounded text-slate-600 dark:bg-slate-800 dark:text-slate-300 cursor-pointer text-center"
+                        className="min-h-7 text-xs font-medium bg-slate-50 hover:bg-slate-100 rounded text-slate-600 dark:bg-slate-800 dark:text-slate-300 cursor-pointer text-center"
                         title={tr("右贴齐")}
                       >
                         {tr("右侧贴合")}</button>
                       <button
                         onClick={() => alignShape('left')}
-                        className="text-[9px] py-0.5 font-medium bg-slate-50 hover:bg-slate-100 rounded text-slate-600 dark:bg-slate-800 dark:text-slate-300 cursor-pointer text-center"
+                        className="min-h-7 text-xs font-medium bg-slate-50 hover:bg-slate-100 rounded text-slate-600 dark:bg-slate-800 dark:text-slate-300 cursor-pointer text-center"
                         title={tr("左贴齐")}
                       >
                         {tr("左侧贴合")}</button>
                       <button
                         onClick={() => alignShape('bottom')}
-                        className="text-[9px] py-0.5 font-medium bg-slate-50 hover:bg-slate-100 rounded text-slate-600 dark:bg-slate-800 dark:text-slate-300 cursor-pointer text-center"
+                        className="min-h-7 text-xs font-medium bg-slate-50 hover:bg-slate-100 rounded text-slate-600 dark:bg-slate-800 dark:text-slate-300 cursor-pointer text-center"
                         title={tr("底贴齐")}
                       >
                         {tr("底部贴合")}</button>

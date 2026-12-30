@@ -245,7 +245,7 @@ export const UnixTimeStudio: React.FC = () => {
                 </span>
                 <button
                   onClick={() => handleCopy(Math.floor(tickerNow.getTime() / 1000).toString(), 'ticker-s')}
-                  className="absolute top-1.5 right-1.5 p-1 text-slate-400 hover:text-primary-600 transition-colors opacity-70 hover:opacity-100 focus:opacity-100 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="absolute top-1.5 right-1.5 p-2 text-slate-500 hover:text-primary-600 transition-colors rounded-md hover:bg-slate-100 dark:hover:bg-slate-800"
                   title={tr("复制秒级时间戳")}
                 >
                   {copiedStates['ticker-s'] ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
@@ -259,7 +259,7 @@ export const UnixTimeStudio: React.FC = () => {
                 </span>
                 <button
                   onClick={() => handleCopy(tickerNow.getTime().toString(), 'ticker-ms')}
-                  className="absolute top-1.5 right-1.5 p-1 text-slate-400 hover:text-primary-600 transition-colors opacity-70 hover:opacity-100 focus:opacity-100 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="absolute top-1.5 right-1.5 p-2 text-slate-500 hover:text-primary-600 transition-colors rounded-md hover:bg-slate-100 dark:hover:bg-slate-800"
                   title={tr("复制毫秒级时间戳")}
                 >
                   {copiedStates['ticker-ms'] ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
@@ -315,8 +315,8 @@ export const UnixTimeStudio: React.FC = () => {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div className="md:col-span-2">
-                  <FieldLabel>{tr("输入 Unix 时间戳")}</FieldLabel>
-                  <Input
+                  <FieldLabel htmlFor="time-stamp">{tr("输入 Unix 时间戳")}</FieldLabel>
+                  <Input id="time-stamp"
                     className="font-mono text-sm"
                     value={timestampInput}
                     onChange={event => setTimestampInput(event.target.value)}
@@ -324,8 +324,8 @@ export const UnixTimeStudio: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <FieldLabel>{tr("单位")}</FieldLabel>
-                  <Select value={unit} onChange={event => { const next = event.target.value as 'ms' | 's'; const numeric = Number(timestampInput); if (timestampInput.trim() && Number.isFinite(numeric)) setTimestampInput(String(next === 'ms' ? numeric * 1000 : Math.trunc(numeric / 1000))); setUnit(next); }}>
+                  <FieldLabel htmlFor="time-unit">{tr("单位")}</FieldLabel>
+                  <Select id="time-unit" value={unit} onChange={event => { const next = event.target.value as 'ms' | 's'; const numeric = Number(timestampInput); if (timestampInput.trim() && Number.isFinite(numeric)) setTimestampInput(String(next === 'ms' ? numeric * 1000 : Math.trunc(numeric / 1000))); setUnit(next); }}>
                     <option value="s">{tr("秒 (s)")}</option>
                     <option value="ms">{tr("毫秒 (ms)")}</option>
                   </Select>
@@ -333,8 +333,8 @@ export const UnixTimeStudio: React.FC = () => {
               </div>
 
               <div>
-                <FieldLabel hint={tr("选择转换输出所对应的参考时区")}>{tr("目标显示时区")}</FieldLabel>
-                <Select value={targetZone} onChange={event => setTargetZone(event.target.value)}>
+                <FieldLabel htmlFor="time-zone" hint={tr("选择转换输出所对应的参考时区")}>{tr("目标显示时区")}</FieldLabel>
+                <Select id="time-zone" value={targetZone} onChange={event => setTargetZone(event.target.value)}>
                   {!WORLD_ZONES.some(zone => zone.id === targetZone) && <option value={targetZone}>{targetZone}</option>}
                   {WORLD_ZONES.map(z => (
                     <option key={z.id} value={z.id}>{z.flag} {tr(z.name)}</option>
@@ -345,44 +345,44 @@ export const UnixTimeStudio: React.FC = () => {
               {timestampConversionOutput ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
                   <div className="tool-panel p-3.5 relative group">
-                    <div className="text-[10px] font-bold text-slate-400 uppercase mb-1">{tr("本地时间 (Locale)")}</div>
+                    <div className="pr-8 text-xs font-bold text-slate-400 uppercase mb-1">{tr("本地时间 (Locale)")}</div>
                     <div className="font-mono text-sm text-slate-800 dark:text-slate-200 font-bold">{timestampConversionOutput.local}</div>
-                    <button
+                    <button title={tr('复制') + ' ' + tr('本地时间 (Locale)')}
                       onClick={() => handleCopy(timestampConversionOutput.local, 'conv-local')}
-                      className="absolute top-2 right-2 p-1 text-slate-400 hover:text-primary-600 transition-colors opacity-70 hover:opacity-100 rounded"
+                      className="absolute top-2 right-2 p-2 text-slate-500 hover:text-primary-600 transition-colors rounded"
                     >
                       {copiedStates['conv-local'] ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
                     </button>
                   </div>
 
                   <div className="tool-panel p-3.5 relative group">
-                    <div className="text-[10px] font-bold text-slate-400 uppercase mb-1">{tr("选定目标时区时间 (Zoned)")}</div>
+                    <div className="pr-8 text-xs font-bold text-slate-400 uppercase mb-1">{tr("选定目标时区时间 (Zoned)")}</div>
                     <div className="font-mono text-sm text-slate-800 dark:text-slate-200 font-bold">{timestampConversionOutput.zoned}</div>
-                    <button
+                    <button title={tr('复制') + ' ' + tr('选定目标时区时间 (Zoned)')}
                       onClick={() => handleCopy(timestampConversionOutput.zoned, 'conv-zoned')}
-                      className="absolute top-2 right-2 p-1 text-slate-400 hover:text-primary-600 transition-colors opacity-70 hover:opacity-100 rounded"
+                      className="absolute top-2 right-2 p-2 text-slate-500 hover:text-primary-600 transition-colors rounded"
                     >
                       {copiedStates['conv-zoned'] ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
                     </button>
                   </div>
 
                   <div className="tool-panel p-3.5 relative group">
-                    <div className="text-[10px] font-bold text-slate-400 uppercase mb-1">{tr("ISO 8601 格式")}</div>
+                    <div className="pr-8 text-xs font-bold text-slate-400 uppercase mb-1">{tr("ISO 8601 格式")}</div>
                     <div className="font-mono text-sm text-slate-800 dark:text-slate-200 break-all">{timestampConversionOutput.iso}</div>
-                    <button
+                    <button title={tr('复制') + ' ' + tr('ISO 8601 格式')}
                       onClick={() => handleCopy(timestampConversionOutput.iso, 'conv-iso')}
-                      className="absolute top-2 right-2 p-1 text-slate-400 hover:text-primary-600 transition-colors opacity-70 hover:opacity-100 rounded"
+                      className="absolute top-2 right-2 p-2 text-slate-500 hover:text-primary-600 transition-colors rounded"
                     >
                       {copiedStates['conv-iso'] ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
                     </button>
                   </div>
 
                   <div className="tool-panel p-3.5 relative group">
-                    <div className="text-[10px] font-bold text-slate-400 uppercase mb-1">{tr("UTC 格式")}</div>
+                    <div className="pr-8 text-xs font-bold text-slate-400 uppercase mb-1">{tr("UTC 格式")}</div>
                     <div className="font-mono text-xs text-slate-800 dark:text-slate-200">{timestampConversionOutput.utc}</div>
-                    <button
+                    <button title={tr('复制') + ' ' + tr('UTC 格式')}
                       onClick={() => handleCopy(timestampConversionOutput.utc, 'conv-utc')}
-                      className="absolute top-2 right-2 p-1 text-slate-400 hover:text-primary-600 transition-colors opacity-70 hover:opacity-100 rounded"
+                      className="absolute top-2 right-2 p-2 text-slate-500 hover:text-primary-600 transition-colors rounded"
                     >
                       {copiedStates['conv-utc'] ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
                     </button>
@@ -405,9 +405,9 @@ export const UnixTimeStudio: React.FC = () => {
             />
             <CardContent className="space-y-4">
               <div>
-                <FieldLabel hint={tr("支持任意标准可解析日期格式，例如 YYYY-MM-DD HH:mm:ss 或 ISO")}>
+                <FieldLabel htmlFor="time-date" hint={tr("支持任意标准可解析日期格式，例如 YYYY-MM-DD HH:mm:ss 或 ISO")}>
                   {tr("输入日期时间字符串")}</FieldLabel>
-                <Input
+                <Input id="time-date"
                   className="font-mono text-sm"
                   value={dateStrInput}
                   onChange={event => setDateStrInput(event.target.value)}
@@ -418,33 +418,33 @@ export const UnixTimeStudio: React.FC = () => {
               {dateStrConversionOutput ? (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4">
                   <div className="tool-panel p-3.5 relative group">
-                    <div className="text-[10px] font-bold text-slate-400 uppercase mb-1">{tr("秒级时间戳 (s)")}</div>
+                    <div className="pr-8 text-xs font-bold text-slate-400 uppercase mb-1">{tr("秒级时间戳 (s)")}</div>
                     <div className="font-mono text-sm text-slate-900 dark:text-slate-100 font-extrabold">{dateStrConversionOutput.seconds}</div>
-                    <button
+                    <button title={tr('复制') + ' ' + tr('秒级时间戳 (s)')}
                       onClick={() => handleCopy(dateStrConversionOutput.seconds, 'd-sec')}
-                      className="absolute top-2 right-2 p-1 text-slate-400 hover:text-primary-600 transition-colors opacity-70 hover:opacity-100 rounded"
+                      className="absolute top-2 right-2 p-2 text-slate-500 hover:text-primary-600 transition-colors rounded"
                     >
                       {copiedStates['d-sec'] ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
                     </button>
                   </div>
 
                   <div className="tool-panel p-3.5 relative group">
-                    <div className="text-[10px] font-bold text-slate-400 uppercase mb-1">{tr("毫秒级时间戳 (ms)")}</div>
+                    <div className="pr-8 text-xs font-bold text-slate-400 uppercase mb-1">{tr("毫秒级时间戳 (ms)")}</div>
                     <div className="font-mono text-sm text-slate-900 dark:text-slate-100 font-extrabold">{dateStrConversionOutput.milliseconds}</div>
-                    <button
+                    <button title={tr('复制') + ' ' + tr('毫秒级时间戳 (ms)')}
                       onClick={() => handleCopy(dateStrConversionOutput.milliseconds, 'd-ms')}
-                      className="absolute top-2 right-2 p-1 text-slate-400 hover:text-primary-600 transition-colors opacity-70 hover:opacity-100 rounded"
+                      className="absolute top-2 right-2 p-2 text-slate-500 hover:text-primary-600 transition-colors rounded"
                     >
                       {copiedStates['d-ms'] ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
                     </button>
                   </div>
 
                   <div className="tool-panel p-3.5 relative group">
-                    <div className="text-[10px] font-bold text-slate-400 uppercase mb-1">{tr("解析为 ISO 格式")}</div>
+                    <div className="pr-8 text-xs font-bold text-slate-400 uppercase mb-1">{tr("解析为 ISO 格式")}</div>
                     <div className="font-mono text-xs text-slate-700 dark:text-slate-350 break-all">{dateStrConversionOutput.iso}</div>
-                    <button
+                    <button title={tr('复制') + ' ' + tr('解析为 ISO 格式')}
                       onClick={() => handleCopy(dateStrConversionOutput.iso, 'd-iso')}
-                      className="absolute top-2 right-2 p-1 text-slate-400 hover:text-primary-600 transition-colors opacity-70 hover:opacity-100 rounded"
+                      className="absolute top-2 right-2 p-2 text-slate-500 hover:text-primary-600 transition-colors rounded"
                     >
                       {copiedStates['d-iso'] ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
                     </button>
@@ -465,8 +465,8 @@ export const UnixTimeStudio: React.FC = () => {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
                 <div>
-                  <FieldLabel>{tr("起始时间 (Start Date)")}</FieldLabel>
-                  <input
+                  <FieldLabel htmlFor="time-start">{tr("起始时间 (Start Date)")}</FieldLabel>
+                  <input id="time-start"
                     type="datetime-local"
                     className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-200 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 text-sm font-semibold"
                     value={diffStart}
@@ -474,8 +474,8 @@ export const UnixTimeStudio: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <FieldLabel>{tr("结束时间 (End Date)")}</FieldLabel>
-                  <input
+                  <FieldLabel htmlFor="time-end">{tr("结束时间 (End Date)")}</FieldLabel>
+                  <input id="time-end"
                     type="datetime-local"
                     className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-200 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 text-sm font-semibold"
                     value={diffEnd}
@@ -557,8 +557,8 @@ export const UnixTimeStudio: React.FC = () => {
             />
             <CardContent className="space-y-4">
               <div>
-                <FieldLabel hint={tr("支持 5 位标准 Cron 表达式")}>{tr("输入 Cron 表达式")}</FieldLabel>
-                <Input
+                <FieldLabel htmlFor="time-cron" hint={tr("支持 5 位标准 Cron 表达式")}>{tr("输入 Cron 表达式")}</FieldLabel>
+                <Input id="time-cron"
                   className="font-mono text-sm font-bold text-slate-800 dark:text-slate-200"
                   value={cronExpression}
                   onChange={event => setCronExpression(event.target.value)}
@@ -600,7 +600,7 @@ export const UnixTimeStudio: React.FC = () => {
 
                           <button
                             onClick={() => handleCopy(timestampStr, key)}
-                            className="absolute top-2.5 right-2.5 p-1 text-slate-400 hover:text-primary-600 transition-colors opacity-70 hover:opacity-100 rounded bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
+                            className="absolute top-2.5 right-2.5 p-2 text-slate-500 hover:text-primary-600 transition-colors rounded bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
                             title={tr("复制触发时刻秒级时间戳")}
                           >
                             {copiedStates[key] ? <Check className="w-3 h-3 text-green-500" /> : <Copy className="w-3 h-3" />}

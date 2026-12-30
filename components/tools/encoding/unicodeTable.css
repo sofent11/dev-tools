@@ -1,0 +1,23 @@
+.unicode-table { position: relative; container-type: inline-size; overflow-wrap: anywhere; }
+.unicode-table td > span { display: none; }
+
+/* Search results can also appear in a half-width panel on a desktop. */
+@container (max-width: 44rem) {
+  .unicode-table table, .unicode-table tbody { display: block; }
+  .unicode-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .unicode-table tr {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    align-items: center;
+    padding: .5rem .75rem .75rem;
+    row-gap: .25rem;
+  }
+  .unicode-table td { padding: 0; }
+  .unicode-table td:nth-child(n+3) {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+  }
+  .unicode-table td > span { display: block; color: var(--text-muted); font-size: .75rem; }
+}

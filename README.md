@@ -34,11 +34,26 @@ E2E 使用独立端口 4173 的生产预览，固定中文环境，覆盖语言�
 CHECK_I18N_APP_URL=http://127.0.0.1:4173 npm run check:i18n:visible
 ```
 
+## 查找与切换工具
+
+首页 `/` 列出全部工具，紧凑视图适合按分类浏览，详细视图会显示用途。浏览器后退会恢复当前目录的滚动位置。工具页里，把鼠标移到侧栏分类上，或用键盘聚焦分类后按 `→`，可以预览该分类并直接打开工具。按 `←` 或 `Esc` 收起预览。
+
+- 按 `Ctrl+K`（macOS 使用 `⌘K`）聚焦搜索。在编辑框外也可以按 `/`。输入中文名、英文名、格式、常见缩写或用途，用 `↑` 和 `↓` 选中结果，按 `Enter` 打开，按 `Ctrl+Enter` 或 `⌘Enter` 在新标签页打开，按 `Esc` 返回原处。
+- 搜索“二维码识别”“PDF 转 PNG”“表情包拆分”“PNG 转 SVG”或“CSS 渐变”可直达相应操作。点击工具页顶部的当前工具名，可以只搜索这个工作室。
+- 星标收藏保存在本机浏览器，在同源标签页之间同步。最近使用仅在当前标签页保存最近 12 个工具，可随时清空。两份列表只记录工具标识，不记录搜索词、完整网址、输入或文件。
+
+工具查找与可用性回归见[搜索匹配](components/tools/__tests__/toolSearch.test.ts)、[导航与键盘](tests/e2e/tool-discovery.spec.ts)、[全目录逐页检查](tests/e2e/tool-usability.spec.ts)和[结果交互](tests/e2e/tool-results.spec.ts)。
+
 ## 路由
 
 ```text
+/?category=data
+/?view=favorites
+/?view=recent
 /tools/data-format-studio#json
 /tools/file-document-studio#pdf
+/tools/file-document-studio?panel=toImage#pdf
+/tools/generator-utility-studio?panel=decode#qrcode
 /tools/image-media-studio#animation-frame
 /tools/cad-geometry-studio#smart-geometry
 ```
